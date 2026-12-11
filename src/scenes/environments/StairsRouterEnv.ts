@@ -21,7 +21,47 @@ export interface StairsRouterEnv extends BuiltEnvironment {
   setRouterState: (state: RouterControlState) => void;
 }
 
-export function buildStairsRouterEnvironment(): StairsRouterEnv {
+export interface StairsOptions {
+  /**
+   * "router" (default): Wi-Fi router + wall socket corner.
+   * "smart_gate": wall-mounted smart-gate control panel by the front door whose 4 LEDs turn
+   * green -> red one by one (activeLeds = number still green).
+   */
+  variant?: "router" | "smart_gate";
+}
+
+/** Smart-gate panel world position (center of the 4 LEDs) for camera framing. */
+export const SMART_GATE_PANEL_POS: [number, number, number] = [1.72, 1.36, -1.86];
+
+function createGatePanelLabel(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 640;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#f4f6f8";
+  ctx.fillRect(0, 0, 512, 640);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "900 58px 'Inter', 'Arial Black', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("SMARTGATE", 256, 86);
+  ctx.fillStyle = "#475569";
+  ctx.font = "700 32px 'Inter', sans-serif";
+  ctx.fillText("HOME ACCESS", 256, 144);
+  ctx.font = "800 30px 'Inter', sans-serif";
+  ["ADMIN", "FORTUNER", "PAOLO", "GUEST"].forEach((t, i) => {
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#1e293b";
+    ctx.fillText(t, 150, 250 + i * 92);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function buildStairsRouterEnvironment(opts: StairsOptions = {}): StairsRouterEnv {
+  const variant = opts.variant ?? "router";
   const group = new THREE.Group();
   group.name = "env_stairs_router";
   const disposables: Array<{ dispose: () => void }> = [];
@@ -206,7 +246,36 @@ export function buildStairsRouterEnvironment(): StairsRouterEnv {
   };
   rebuildCord(plugGroup.position);
 
-  group.add(routerCorner);
+  if (variant === "router") group.add(routerCorner);
+
+  // SMART-GATE PANEL variant (by the front door): white wall panel, 4 LEDs green -> red
+  const gateLedMats: THREE.MeshBasicMaterial[] = [];
+  if (variant === "smart_gate") {
+    const panel = new THREE.Group();
+    panel.position.set(SMART_GATE_PANEL_POS[0], SMART_GATE_PANEL_POS[1], SMART_GATE_PANEL_POS[2]);
+    const labelTex = createGatePanelLabel();
+    disposables.push(labelTex);
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.33, 0.04),
+      new THREE.MeshStandardMaterial({ color: "#e8ebef", roughness: 0.35, metalness: 0.1 })
+    );
+    box.castShadow = true;
+    panel.add(box);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), new THREE.MeshBasicMaterial({ map: labelTex }));
+    face.position.z = 0.021;
+    panel.add(face);
+    for (let i = 0; i < 4; i++) {
+      // Unlit HDR color (>1) so the LEDs read as lit and catch the selective bloom
+      const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 2.6, 0.5), toneMapped: false });
+      gateLedMats.push(mat);
+      const led = new THREE.Mesh(new THREE.CircleGeometry(0.017, 20), mat);
+      // align with the label rows (canvas y 250 + i*92 of 640 -> plane y)
+      const yCanvas = 250 + i * 92;
+      led.position.set(-0.075, 0.15 - (yCanvas / 640) * 0.3, 0.0225);
+      panel.add(led);
+    }
+    group.add(panel);
+  }
 
   // 3. FRONT HALLWAY EXIT DOOR (far right: x = 2.65, z = -1.94) for Shot #57
   const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.16, 2.32, 0.12), woodMat);
@@ -260,7 +329,12 @@ export function buildStairsRouterEnvironment(): StairsRouterEnv {
         mat.color.set(on ? ledColors[i] : "#13161d");
         mat.emissive.set(on ? ledColors[i] : "#000000");
       });
-      ledGlowLight.intensity = (Math.max(0, activeLeds) / 4) * 0.75;
+      ledGlowLight.intensity = variant === "router" ? (Math.max(0, activeLeds) / 4) * 0.75 : 0;
+      gateLedMats.forEach((mat, i) => {
+        const green = i < activeLeds;
+        if (green) mat.color.setRGB(0.25, 2.6, 0.5);
+        else mat.color.setRGB(2.8, 0.18, 0.14);
+      });
     },
     dispose: () => {
       cordMesh.geometry.dispose();

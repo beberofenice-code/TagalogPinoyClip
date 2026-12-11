@@ -1,5 +1,6 @@
 import React from "react";
 import { Composition } from "remotion";
+import { AmponKaLangShort, AMPON_FRAMES } from "./scenes/AmponKaLangShort";
 import { PinoyClipShort, PINOY_CLIP_FRAMES } from "./scenes/PinoyClipShort";
 import { PinoyVerificationShowcase, PINOY_VERIFICATION_FRAMES } from "./scenes/PinoyVerificationShowcase";
 import { StarterShort, STARTER_FRAMES } from "./scenes/StarterShort";
@@ -12,6 +13,14 @@ export const RemotionRoot: React.FC = () => (
       id="PinoyClipShort"
       component={PinoyClipShort}
       durationInFrames={PINOY_CLIP_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="AmponKaLangShort"
+      component={AmponKaLangShort}
+      durationInFrames={AMPON_FRAMES}
       fps={FPS}
       width={WIDTH}
       height={HEIGHT}

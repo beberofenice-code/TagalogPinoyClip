@@ -68,6 +68,12 @@ if (evBlock) {
   }
 }
 
+// Optional episode music sections: export const MUSIC_SECTIONS = [["hook", 0, 7.9], ...];
+let sections = null;
+const secM = src.match(/export\s+const\s+MUSIC_SECTIONS[^=]*=\s*(\[[\s\S]*?\]\s*\]);/);
+if (secM) sections = JSON.parse(secM[1]);
+const hbM = src.match(/export\s+const\s+HEARTBEAT_FROM_S\s*=\s*([\d.]+)/);
+
 const kicks = [];
 for (const s of shots) {
   for (const sf of s.shakeFrames) kicks.push([sf, 7]);
@@ -83,6 +89,8 @@ const timeline = {
   events,
   flashes,
   kicks,
+  ...(sections ? { sections } : {}),
+  ...(hbM ? { heartbeat_from_s: Number(hbM[1]) } : {}),
 };
 
 fs.mkdirSync(path.dirname(outPath), { recursive: true });

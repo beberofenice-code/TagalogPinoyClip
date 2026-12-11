@@ -25,6 +25,9 @@ MUSIC_TARGET = {
 
 def build_sections(tl):
     dur = float(tl["duration_s"])
+    if tl.get("sections"):
+        # Episode-specific section map exported from the story module (MUSIC_SECTIONS)
+        return [(str(n), float(a), min(float(b), dur)) for n, a, b in tl["sections"]]
     if dur >= 90.0:
         # 6-section Pinoy Drama emotional score arc (matching 2:05 reference structure)
         return [
@@ -78,14 +81,20 @@ def render_music(tl):
     ]
     melody = [65, 69, 72, 69, 67, 65, 64, 60, 62, 65, 69, 65, 62, 65, 67, 69]
 
+    # Section windows (episode-specific when the timeline carries "sections")
+    sec = {n: (a, b) for n, a, b in build_sections(tl)}
+    twist_a, twist_b = sec.get("twist", (64.0, 96.0))
+    cliff_a = sec.get("cliffhanger", (dur - 17.0, dur))[0]
+    heartbeat_from = float(tl.get("heartbeat_from_s", 18.0))
+
     bar_len = q_step * 4.0
     t_bar = 0.0
     bar_idx = 0
     while t_bar < dur - 0.25:
         notes, bass_m = chords[bar_idx % len(chords)]
         in_unplug_hush = unplug_t > 0 and (unplug_t - 0.4 <= t_bar <= unplug_t + 3.8)
-        in_cliffhanger = dur >= 90.0 and t_bar >= dur - 17.0
-        in_twist = dur >= 90.0 and (64.0 <= t_bar < 96.0)
+        in_cliffhanger = dur >= 90.0 and t_bar >= cliff_a
+        in_twist = dur >= 90.0 and (twist_a <= t_bar < twist_b)
 
         if not in_unplug_hush:
             seg_len = min(bar_len + 0.15, max(0.3, dur - t_bar - 0.05))
@@ -109,7 +118,7 @@ def render_music(tl):
                 add(pluck(m2f(m_note), 0.52, r, dur=0.42), bt, 0.36, -0.16 if beat % 2 == 0 else 0.16, 0.26)
 
             # Half-time heartbeat timpani + brush on dramatic sections (starts ~18s like report.html!)
-            if bt >= 18.0 or dur < 80.0:
+            if bt >= heartbeat_from or dur < 80.0:
                 if beat in (0, 2):
                     add(timpani(m2f(bass_m), 0.36 if not in_cliffhanger else 0.48, r, dur=0.46), bt, 0.28, 0.0, 0.20)
                 else:

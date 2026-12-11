@@ -1380,6 +1380,93 @@ export function drawHeldProp2D(
     ctx.fillStyle = "#D93829";
     ctx.font = "900 42px 'Inter', 'Arial Black', sans-serif";
     ctx.fillText("PART 2", 0, 26);
+  } else if (prop === "peso_1000") {
+    // Fat fanned stack of blue ₱1000 bills (Tito Boy's "sampung libo")
+    for (let i = 2; i >= 0; i--) {
+      ctx.save();
+      ctx.rotate((i - 1) * 0.12);
+      ctx.translate((i - 1) * 6, -i * 4);
+      ctx.fillStyle = "#3E7CC4";
+      ctx.beginPath();
+      ctx.roundRect(-46, -24, 92, 48, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = "#B8D6F5";
+    ctx.beginPath();
+    ctx.roundRect(-36, -20, 72, 30, 3);
+    ctx.fill();
+    ctx.fillStyle = "#123C6E";
+    ctx.font = "900 21px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("₱1000", 0, -5);
+    // Paper band around the bundle
+    ctx.fillStyle = "#F3E2B6";
+    ctx.fillRect(-9, -24, 18, 48);
+    ctx.lineWidth = OW * 0.45;
+    ctx.strokeRect(-9, -24, 18, 48);
+  } else if (prop === "car_key") {
+    // Smart car key fob + key ring silhouette (Paolo's "bagong kotse")
+    ctx.fillStyle = "#1F232B";
+    ctx.beginPath();
+    ctx.roundRect(-20, -34, 40, 58, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#5B6372";
+    for (const by of [-18, -2]) {
+      ctx.beginPath();
+      ctx.arc(0, by, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#E1B341";
+    ctx.beginPath();
+    ctx.arc(0, 13, 4, 0, Math.PI * 2);
+    ctx.fill();
+    // Metal ring + blade
+    ctx.strokeStyle = "#B9C0CC";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, -44, 12, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = OW * 0.5;
+    ctx.beginPath();
+    ctx.arc(0, -44, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#C9CED8";
+    ctx.beginPath();
+    ctx.moveTo(-6, 24);
+    ctx.lineTo(6, 24);
+    ctx.lineTo(6, 58);
+    ctx.lineTo(0, 64);
+    ctx.lineTo(-6, 58);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (prop === "glass_tray") {
+    // Round serving tray with three empty drinking glasses (nagliligpit ng mga baso)
+    ctx.fillStyle = "#9AA3AF";
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 74, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    for (const gx of [-38, 0, 38]) {
+      ctx.fillStyle = "rgba(220, 236, 248, 0.92)";
+      ctx.beginPath();
+      ctx.moveTo(gx - 15, -30);
+      ctx.lineTo(gx + 15, -30);
+      ctx.lineTo(gx + 11, 14);
+      ctx.lineTo(gx - 11, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = OW * 0.5;
+      ctx.stroke();
+      // a little leftover soft drink
+      ctx.fillStyle = "rgba(120, 60, 30, 0.55)";
+      ctx.fillRect(gx - 10, 4, 20, 9);
+    }
   }
 
   ctx.restore();

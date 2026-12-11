@@ -11,7 +11,12 @@
     "timeline:pinoy": "node templates/scripts/export_timeline.mjs --story src/scenes/pinoyClipStory.ts --out out/pinoy_clip/timeline.json",
     "audio:pinoy": "python3 templates/audio/mix.py --timeline out/pinoy_clip/timeline.json --out audio/pinoy_mix.wav",
     "render:pinoy": "node templates/scripts/render.mjs render-shots --comp PinoyClipShort --timeline out/pinoy_clip/timeline.json --audio audio/pinoy_mix.wav --out out/pinoy_clip/pinoy-clip-720p.mp4",
-    "render:starter": "node templates/scripts/render.mjs render-shots --comp StarterShort --timeline out/starter/timeline.json"
+    "render:starter": "node templates/scripts/render.mjs render-shots --comp StarterShort --timeline out/starter/timeline.json",
+    "voice:ampon": "python3 templates/scripts/gen_voice_acts.py --acts episodes/ampon_ka_lang/vo_acts.json --out-dir voice/ampon_ka_lang",
+    "story:ampon": "python3 episodes/ampon_ka_lang/build_story.py",
+    "timeline:ampon": "node templates/scripts/export_timeline.mjs --story src/scenes/amponStory.ts --out out/ampon_ka_lang/timeline.json",
+    "audio:ampon": "python3 templates/audio/mix.py --timeline out/ampon_ka_lang/timeline.json --voice voice/ampon_ka_lang/voice.wav --words voice/ampon_ka_lang/words.json --out audio/ampon_mix.wav",
+    "render:ampon": "node templates/scripts/render.mjs render-shots --comp AmponKaLangShort --timeline out/ampon_ka_lang/timeline.json --audio audio/ampon_mix.wav --out out/ampon_ka_lang/ampon-ka-lang-720p.mp4"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",

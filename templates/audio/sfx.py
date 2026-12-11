@@ -160,6 +160,18 @@ def sfx_thump(r):
     return fades(body * 0.86 + snap, 0.002, 0.07)
 
 
+def sfx_honk(r, dur=0.55):
+    """Car horn: two detuned buzzy tones (~350/440 Hz) with a fast attack and short tail."""
+    n = ns(dur)
+    t = np.arange(n) / SR
+    sig = np.zeros(n)
+    for f0 in (349.0, 440.0):
+        ph = 2 * np.pi * f0 * t
+        sig += np.tanh(2.6 * np.sin(ph)) * 0.5 + 0.18 * np.sin(2 * ph)
+    env = np.minimum(1.0, t / 0.012) * np.clip((dur - t) / 0.08, 0.0, 1.0)
+    return fades(sig * env * 0.42, 0.004, 0.05)
+
+
 def render_sfx(tl):
     r = rng(901)
     dur = float(tl["duration_s"])
@@ -220,6 +232,8 @@ def render_sfx(tl):
             add(sfx_paid_stamp(r), t_s, name.lower(), 0.68, pan_pos, 0.24)
         elif "PHONE_BUZZ" in up or "VIBRATE" in up:
             add(sfx_phone_buzz(r), t_s, name.lower(), 0.72, 0.0, 0.14)
+        elif "HONK" in up:
+            add(sfx_honk(r, 0.9 if "LONG" in up else 0.38), t_s, name.lower(), 0.60, -0.2, 0.18)
         elif "BUFFER" in up:
             add(sfx_buffer_ping(r), t_s, name.lower(), 0.58, 0.0, 0.22)
         elif "WHIP_AWAY" in up:

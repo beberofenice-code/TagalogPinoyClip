@@ -1,0 +1,387 @@
+[
+ {
+  "s": 0.07,
+  "e": 3.838,
+  "text": "Pasiyam pa lang ni Lola, pinaghahatian na ang bahay.",
+  "speaker": "narrator",
+  "act": 1
+ },
+ {
+  "s": 3.858,
+  "e": 4.777,
+  "text": "\"Ampon ka lang,\"",
+  "speaker": "tito",
+  "act": 1
+ },
+ {
+  "s": 4.797,
+  "e": 6.205,
+  "text": "sabi ni Tito.",
+  "speaker": "narrator",
+  "act": 1
+ },
+ {
+  "s": 6.225,
+  "e": 7.998,
+  "text": "\"Wala kang karapatan.\"",
+  "speaker": "tito",
+  "act": 1
+ },
+ {
+  "s": 8.018,
+  "e": 9.755,
+  "text": "Siyam na gabi pa lang.",
+  "speaker": "narrator",
+  "act": 2
+ },
+ {
+  "s": 9.775,
+  "e": 12.568,
+  "text": "Nakaupo na si Tito Boy sa upuan ni Lola.",
+  "speaker": "narrator",
+  "act": 2
+ },
+ {
+  "s": 12.588,
+  "e": 15.715,
+  "text": "Si Paolo, kararating lang galing Maynila.",
+  "speaker": "narrator",
+  "act": 2
+ },
+ {
+  "s": 15.735,
+  "e": 17.924,
+  "text": "Siya na raw ang tagapagmana.",
+  "speaker": "narrator",
+  "act": 2
+ },
+ {
+  "s": 17.944,
+  "e": 19.034,
+  "text": "Ako?",
+  "speaker": "narrator",
+  "act": 2
+ },
+ {
+  "s": 19.054,
+  "e": 20.388,
+  "text": "Nasa gilid.",
+  "speaker": "narrator",
+  "act": 2
+ },
+ {
+  "s": 20.408,
+  "e": 22.448,
+  "text": "Nagliligpit ng mga baso.",
+  "speaker": "narrator",
+  "act": 2
+ },
+ {
+  "s": 22.468,
+  "e": 25.008,
+  "text": "\"Paolo, sa'yo na ang kwarto ni Lola,\"",
+  "speaker": "tito",
+  "act": 3
+ },
+ {
+  "s": 25.028,
+  "e": 28.728,
+  "text": "sabi ni Tito, sabay abot ng sampung libo.",
+  "speaker": "narrator",
+  "act": 3
+ },
+ {
+  "s": 28.748,
+  "e": 32.428,
+  "text": "Tatlong taon akong natulog sa sahig ng kwartong 'yon.",
+  "speaker": "narrator",
+  "act": 3
+ },
+ {
+  "s": 32.448,
+  "e": 35.188,
+  "text": "Gabi-gabi kong binabantayan si Lola.",
+  "speaker": "narrator",
+  "act": 3
+ },
+ {
+  "s": 35.208,
+  "e": 37.549,
+  "text": "Dumaan si Tito sa likod ko.",
+  "speaker": "narrator",
+  "act": 3
+ },
+ {
+  "s": 37.569,
+  "e": 39.669,
+  "text": "Sumilip sa monitor ko.",
+  "speaker": "narrator",
+  "act": 3
+ },
+ {
+  "s": 39.689,
+  "e": 41.649,
+  "text": "\"Naglalaro na naman.",
+  "speaker": "tito",
+  "act": 3
+ },
+ {
+  "s": 41.669,
+  "e": 43.409,
+  "text": "Kaya walang asenso.\"",
+  "speaker": "tito",
+  "act": 3
+ },
+ {
+  "s": 43.429,
+  "e": 45.159,
+  "text": "Hindi ako sumagot.",
+  "speaker": "narrator",
+  "act": 3
+ },
+ {
+  "s": 45.179,
+  "e": 48.756,
+  "text": "Kinabukasan, alam na ng buong barangay.",
+  "speaker": "narrator",
+  "act": 4
+ },
+ {
+  "s": 48.776,
+  "e": 50.436,
+  "text": "Sa GC ng pamilya:",
+  "speaker": "narrator",
+  "act": 4
+ },
+ {
+  "s": 50.456,
+  "e": 52.713,
+  "text": "\"Ampon pala si Carlo?\"",
+  "speaker": "gc",
+  "act": 4
+ },
+ {
+  "s": 52.733,
+  "e": 55.53,
+  "text": "Sa bintana, si Aling Remy.",
+  "speaker": "narrator",
+  "act": 4
+ },
+ {
+  "s": 55.55,
+  "e": 57.36,
+  "text": "Nakasilip na naman.",
+  "speaker": "narrator",
+  "act": 4
+ },
+ {
+  "s": 57.38,
+  "e": 60.654,
+  "text": "Pagbalik ko sa sala, sumabog si Tito.",
+  "speaker": "narrator",
+  "act": 5
+ },
+ {
+  "s": 60.674,
+  "e": 62.828,
+  "text": "\"Wala kang dugo ng pamilyang 'to!",
+  "speaker": "tito",
+  "act": 5
+ },
+ {
+  "s": 62.848,
+  "e": 64.121,
+  "text": "Lumayas ka!\"",
+  "speaker": "tito",
+  "act": 5
+ },
+ {
+  "s": 64.141,
+  "e": 66.935,
+  "text": "Si Tita Nena, nasa kusina.",
+  "speaker": "narrator",
+  "act": 5
+ },
+ {
+  "s": 66.955,
+  "e": 68.549,
+  "text": "Hawak ang sandok.",
+  "speaker": "narrator",
+  "act": 5
+ },
+ {
+  "s": 68.569,
+  "e": 70.619,
+  "text": "Hindi makatingin sa akin.",
+  "speaker": "narrator",
+  "act": 5
+ },
+ {
+  "s": 70.639,
+  "e": 72.881,
+  "text": "'Yung monitor na tinawag niyang laro?",
+  "speaker": "narrator",
+  "act": 6
+ },
+ {
+  "s": 72.901,
+  "e": 75.703,
+  "text": "Isandaan at apat na dialysis.",
+  "speaker": "narrator",
+  "act": 6
+ },
+ {
+  "s": 75.723,
+  "e": 77.852,
+  "text": "ICU noong Oktubre.",
+  "speaker": "narrator",
+  "act": 6
+ },
+ {
+  "s": 77.872,
+  "e": 79.618,
+  "text": "Burol at libing.",
+  "speaker": "narrator",
+  "act": 6
+ },
+ {
+  "s": 79.638,
+  "e": 81.478,
+  "text": "Pati amilyar ng bahay.",
+  "speaker": "narrator",
+  "act": 6
+ },
+ {
+  "s": 81.498,
+  "e": 83.168,
+  "text": "Ako ang nagbayad.",
+  "speaker": "narrator",
+  "act": 6
+ },
+ {
+  "s": 83.188,
+  "e": 84.782,
+  "text": "Hindi ko sinumbat.",
+  "speaker": "narrator",
+  "act": 6
+ },
+ {
+  "s": 84.802,
+  "e": 86.246,
+  "text": "Para kay Lola 'yon.",
+  "speaker": "narrator",
+  "act": 6
+ },
+ {
+  "s": 86.266,
+  "e": 88.0,
+  "text": "Hindi para sa kanila.",
+  "speaker": "narrator",
+  "act": 6
+ },
+ {
+  "s": 88.02,
+  "e": 90.087,
+  "text": "Kaya ngumiti na lang ako.",
+  "speaker": "narrator",
+  "act": 7
+ },
+ {
+  "s": 90.107,
+  "e": 92.494,
+  "text": "Isang bag lang ang dinala ko.",
+  "speaker": "narrator",
+  "act": 7
+ },
+ {
+  "s": 92.514,
+  "e": 95.821,
+  "text": "Pagbaba ko ng hagdan, tumawa si Paolo.",
+  "speaker": "narrator",
+  "act": 7
+ },
+ {
+  "s": 95.841,
+  "e": 98.488,
+  "text": "\"Salamat sa serbisyo, pinsan!\"",
+  "speaker": "paolo",
+  "act": 7
+ },
+ {
+  "s": 98.508,
+  "e": 101.038,
+  "text": "Si Aling Remy, nagte-text na.",
+  "speaker": "narrator",
+  "act": 7
+ },
+ {
+  "s": 101.058,
+  "e": 103.735,
+  "text": "Pero may isa pa akong binayaran.",
+  "speaker": "narrator",
+  "act": 8
+ },
+ {
+  "s": 103.755,
+  "e": 105.493,
+  "text": "'Yung smart gate.",
+  "speaker": "narrator",
+  "act": 8
+ },
+ {
+  "s": 105.513,
+  "e": 106.93,
+  "text": "Revoke.",
+  "speaker": "narrator",
+  "act": 8
+ },
+ {
+  "s": 106.95,
+  "e": 110.147,
+  "text": "Busina nang busina ang Fortuner ni Tito.",
+  "speaker": "narrator",
+  "act": 8
+ },
+ {
+  "s": 110.167,
+  "e": 111.657,
+  "text": "Ayaw bumukas.",
+  "speaker": "narrator",
+  "act": 8
+ },
+ {
+  "s": 111.677,
+  "e": 114.683,
+  "text": "Sa kanto, nag-vibrate ang phone ko.",
+  "speaker": "narrator",
+  "act": 9
+ },
+ {
+  "s": 114.703,
+  "e": 116.409,
+  "text": "Si Tita Nena.",
+  "speaker": "narrator",
+  "act": 9
+ },
+ {
+  "s": 116.429,
+  "e": 118.534,
+  "text": "Hindi raw ako ampon.",
+  "speaker": "narrator",
+  "act": 9
+ },
+ {
+  "s": 118.554,
+  "e": 120.94,
+  "text": "Siya raw ang tunay kong nanay.",
+  "speaker": "narrator",
+  "act": 9
+ },
+ {
+  "s": 120.96,
+  "e": 123.35,
+  "text": "Nagta-type pa siya.",
+  "speaker": "narrator",
+  "act": 9
+ }
+]

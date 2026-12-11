@@ -13,6 +13,10 @@ export const WINDOW_SILL_Y = 1.02;
 export interface BarangayWindowEnv extends BuiltEnvironment {
   /** Move distant street passer-by silhouette along X axis (Shot #31). */
   setPasserbyX: (x: number) => void;
+  /** Morning daylight mode (bright sky, cool-white sun, neighbor window glows off). */
+  setDaytime: (day: boolean) => void;
+  /** Tricycle silhouette x position on the far street (null hides it). */
+  setTricycleX: (x: number | null) => void;
 }
 
 export function buildBarangayWindowEnvironment(): BarangayWindowEnv {
@@ -120,6 +124,7 @@ export function buildBarangayWindowEnvironment(): BarangayWindowEnv {
   street.receiveShadow = true;
   group.add(street);
 
+  const neighborWins: THREE.Mesh[] = [];
   // Distant neighbor house facades across the street (soft bokeh backdrop!)
   const acrossWallMat = new THREE.MeshStandardMaterial({ color: "#8c7a66", roughness: 0.9 });
   const roofMat = new THREE.MeshStandardMaterial({ color: "#4e342e", roughness: 0.82 });
@@ -142,6 +147,7 @@ export function buildBarangayWindowEnvironment(): BarangayWindowEnv {
     );
     win.position.set(hx, 1.9, hz + 1.27);
     group.add(win);
+    neighborWins.push(win);
   }
 
   // Streetlamp pole casting warm amber pool onto the night street
@@ -170,6 +176,31 @@ export function buildBarangayWindowEnvironment(): BarangayWindowEnv {
   passerby.add(pBody);
   group.add(passerby);
 
+  // Tricycle silhouette (sidecar + motorbike) for the morning street pass
+  const trike = new THREE.Group();
+  trike.visible = false;
+  trike.position.set(-3, 0, -6.6);
+  const trikeMat = new THREE.MeshStandardMaterial({ color: "#1f6f5c", roughness: 0.6, metalness: 0.2 });
+  const sidecar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.25, 1.0), trikeMat);
+  sidecar.position.set(0, 0.95, 0.35);
+  trike.add(sidecar);
+  const roofT = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 1.15), new THREE.MeshStandardMaterial({ color: "#c0392b", roughness: 0.6 }));
+  roofT.position.set(0, 1.62, 0.35);
+  trike.add(roofT);
+  const bike = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 0.25), new THREE.MeshStandardMaterial({ color: "#222", roughness: 0.5 }));
+  bike.position.set(0, 0.62, -0.35);
+  trike.add(bike);
+  const rider = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.5, 6, 12), silMat);
+  rider.position.set(0.1, 1.2, -0.35);
+  trike.add(rider);
+  for (const [wx, wz] of [[-0.45, -0.35], [0.45, -0.35], [0.35, 0.8]]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 16), new THREE.MeshStandardMaterial({ color: "#111", roughness: 0.8 }));
+    w.rotation.x = Math.PI / 2;
+    w.position.set(wx, 0.26, wz);
+    trike.add(w);
+  }
+  group.add(trike);
+
   // Warm interior/window lighting + night streetlamp pool
   const keyLightPos = new THREE.Vector3(-1.8, 3.0, 2.8);
   const key = new THREE.DirectionalLight("#ffd5a6", 2.3);
@@ -191,6 +222,20 @@ export function buildBarangayWindowEnvironment(): BarangayWindowEnv {
     keyLightPos,
     setPasserbyX: (x: number) => {
       passerby.position.x = x;
+    },
+    setDaytime: (day: boolean) => {
+      hemi.color.set(day ? "#dbeaff" : "#ffddb8");
+      hemi.groundColor.set(day ? "#8a7a62" : "#353c52");
+      hemi.intensity = day ? 2.1 : 1.35;
+      key.color.set(day ? "#fff1dc" : "#ffd5a6");
+      key.intensity = day ? 2.8 : 2.3;
+      streetPt.intensity = day ? 0 : 26;
+      neighborWins.forEach((w) => ((w.material as THREE.MeshStandardMaterial).emissiveIntensity = day ? 0 : 1.8));
+      (lampHead.material as THREE.MeshStandardMaterial).emissiveIntensity = day ? 0 : 3.4;
+    },
+    setTricycleX: (x: number | null) => {
+      trike.visible = x !== null;
+      if (x !== null) trike.position.x = x;
     },
     dispose: () => {
       disposables.forEach((d) => d.dispose());

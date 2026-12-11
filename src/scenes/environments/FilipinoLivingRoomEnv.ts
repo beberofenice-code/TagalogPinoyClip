@@ -8,7 +8,11 @@
 //   - Animated flying green peso cash bills (Shot #21), close-up 3D TV remote insert (Shot #10),
 //     and toggleable pink-purple dusk emotional backdrop (Shot #33)!
 import * as THREE from "three";
-import { createWallCertificateTexture, createWallClockTexture } from "../../screens/diegeticScreens";
+import {
+  createMemorialFrameTexture,
+  createWallCertificateTexture,
+  createWallClockTexture,
+} from "../../screens/diegeticScreens";
 import { createCeramicTilePBR, createFabricPBR, createPaintedWallPBR, createWoodPlankPBR } from "../pbrTextures";
 import { BuiltEnvironment } from "./GarageEnv";
 
@@ -17,12 +21,28 @@ export const SALA_CHAIR_SEAT_Y = 0.52;
 
 export interface FilipinoLivingRoomEnv extends BuiltEnvironment {
   /** Animate green cash bills flying from Tatay (-right) to Kuya (-left sofa), progress 0..1 (<0 hides). */
-  setCashFlight: (progress: number) => void;
+  setCashFlight: (progress: number, toX?: number, toZ?: number) => void;
   /** Toggle standalone 3D TV remote close-up hero prop (Shot #10). */
   setRemoteHero: (visible: boolean, tiltPhase?: number) => void;
   /** Toggle dramatic pink-purple dusk sky backdrop behind Tatay (Shot #33 emotional isolation beat). */
   setDuskBackdrop: (enabled: boolean) => void;
+  /** Pasiyam option: show the off-room memory bedroom set (banig beside Lola's bed + IV pole). */
+  setMemoryRoom: (visible: boolean) => void;
+  /** Pasiyam option: candle flicker phase. */
+  setCandleFlicker: (t: number) => void;
 }
+
+export interface LivingRoomOptions {
+  /** Replace the ENGINEER certificate with an "In Loving Memory" frame + memorial table setup. */
+  memorial?: { name: string; years: string };
+  /** Flying cash bill label (default ₱500 green). "1000" switches to blue ₱1000 bills. */
+  cashBill?: "500" | "1000";
+  /** Hour on the analog wall clock (default 8:00). */
+  clock?: [number, number];
+}
+
+/** Off-room memory set lives far away (x = 14) so it never leaks into normal sala framings. */
+export const SALA_MEMORY_ORIGIN: [number, number, number] = [14, 0, 0];
 
 function createDuskSkyTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -41,29 +61,57 @@ function createDuskSkyTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createCashBillTexture(): THREE.CanvasTexture {
+function createCashBillTexture(kind: "500" | "1000" = "500"): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 128;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#3ba458";
+  const blue = kind === "1000";
+  ctx.fillStyle = blue ? "#3e7cc4" : "#3ba458";
   ctx.fillRect(0, 0, 256, 128);
-  ctx.strokeStyle = "#1a522a";
+  ctx.strokeStyle = blue ? "#163f70" : "#1a522a";
   ctx.lineWidth = 8;
   ctx.strokeRect(8, 8, 240, 112);
-  ctx.fillStyle = "#baf0c6";
+  ctx.fillStyle = blue ? "#bcd8f5" : "#baf0c6";
   ctx.fillRect(22, 22, 212, 84);
-  ctx.fillStyle = "#165027";
+  ctx.fillStyle = blue ? "#123c6e" : "#165027";
   ctx.font = "900 44px 'Inter', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("₱500", 128, 66);
+  ctx.fillText(blue ? "₱1000" : "₱500", 128, 66);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-export function buildFilipinoLivingRoomEnvironment(): FilipinoLivingRoomEnv {
+function createBanigTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 512;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#d9b77a";
+  ctx.fillRect(0, 0, 256, 512);
+  const cols = ["#b0412e", "#2f6b4f", "#e0a63a", "#6a3d8a"];
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.globalAlpha = 0.75;
+    ctx.fillRect(0, 20 + i * 31, 256, 8);
+  }
+  ctx.globalAlpha = 0.25;
+  ctx.strokeStyle = "#5b4020";
+  for (let x = 0; x < 256; x += 8) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 512);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function buildFilipinoLivingRoomEnvironment(opts: LivingRoomOptions = {}): FilipinoLivingRoomEnv {
   const group = new THREE.Group();
   group.name = "env_filipino_living_room";
   const disposables: Array<{ dispose: () => void }> = [];
@@ -73,10 +121,12 @@ export function buildFilipinoLivingRoomEnvironment(): FilipinoLivingRoomEnv {
   const woodPBR = createWoodPlankPBR("#7e4e2d", "#452612", 2, 2);
   const sofaPBR = createFabricPBR("#8a392b", "#5c2218", 4, 3);
   const chairPBR = createFabricPBR("#6e3528", "#482018", 3, 3);
-  const certTex = createWallCertificateTexture("ENGINEER", "Kuya, B.S.");
-  const clockTex = createWallClockTexture(8, 0);
+  const certTex = opts.memorial
+    ? createMemorialFrameTexture(opts.memorial.name, opts.memorial.years)
+    : createWallCertificateTexture("ENGINEER", "Kuya, B.S.");
+  const clockTex = createWallClockTexture(opts.clock?.[0] ?? 8, opts.clock?.[1] ?? 0);
   const duskTex = createDuskSkyTexture();
-  const cashTex = createCashBillTexture();
+  const cashTex = createCashBillTexture(opts.cashBill ?? "500");
 
   disposables.push(
     wallPBR.map,
@@ -422,6 +472,115 @@ export function buildFilipinoLivingRoomEnvironment(): FilipinoLivingRoomEnv {
   duskBackdrop.visible = false;
   group.add(duskBackdrop);
 
+  // 11. PASIYAM MEMORIAL TABLE (Lola's framed photo + white candles on the coffee table) & MEMORY ROOM
+  const candleFlames: THREE.Mesh[] = [];
+  const candleLights: THREE.PointLight[] = [];
+  const memoryRoom = new THREE.Group();
+  memoryRoom.visible = false;
+  if (opts.memorial) {
+    const photoTex = createMemorialFrameTexture(opts.memorial.name, opts.memorial.years);
+    disposables.push(photoTex);
+    const photo = new THREE.Group();
+    photo.position.set(-0.35, 0.45, 0.12);
+    const pf = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.31, 0.03),
+      new THREE.MeshStandardMaterial({ color: "#1d1712", roughness: 0.4 })
+    );
+    pf.position.y = 0.16;
+    pf.rotation.x = -0.18;
+    pf.castShadow = true;
+    photo.add(pf);
+    const pface = new THREE.Mesh(new THREE.PlaneGeometry(0.37, 0.27), new THREE.MeshBasicMaterial({ map: photoTex }));
+    pface.position.set(0, 0.163, 0.017);
+    pface.rotation.x = -0.18;
+    photo.add(pface);
+    roomShell.add(photo);
+
+    const waxMat = new THREE.MeshStandardMaterial({ color: "#fbf7ee", roughness: 0.62 });
+    for (const [cx, ch] of [
+      [-0.78, 0.22],
+      [-0.66, 0.16],
+      [0.02, 0.2],
+      [0.13, 0.14],
+    ] as Array<[number, number]>) {
+      const cnd = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, ch, 14), waxMat);
+      cnd.position.set(cx, 0.45 + ch / 2, 0.3);
+      cnd.castShadow = true;
+      roomShell.add(cnd);
+      const flame = new THREE.Mesh(
+        new THREE.SphereGeometry(0.018, 10, 8),
+        new THREE.MeshStandardMaterial({ color: "#fff4c2", emissive: "#ffb43c", emissiveIntensity: 4.2 })
+      );
+      flame.scale.set(1, 1.9, 1);
+      flame.position.set(cx, 0.45 + ch + 0.03, 0.3);
+      roomShell.add(flame);
+      candleFlames.push(flame);
+    }
+    const cl = new THREE.PointLight("#ffb050", 2.2, 2.4, 1.8);
+    cl.position.set(-0.35, 0.82, 0.34);
+    roomShell.add(cl);
+    candleLights.push(cl);
+
+    // Memory bedroom (desaturated flash insert): Lola's bed, thin banig on the floor, IV pole silhouette
+    memoryRoom.position.set(...SALA_MEMORY_ORIGIN);
+    const banigTex = createBanigTexture();
+    disposables.push(banigTex);
+    const mFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 6),
+      new THREE.MeshStandardMaterial({ color: "#8d6c4f", roughness: 0.8 })
+    );
+    mFloor.rotation.x = -Math.PI / 2;
+    mFloor.receiveShadow = true;
+    memoryRoom.add(mFloor);
+    const mWall = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.6), new THREE.MeshStandardMaterial({ color: "#c9b79b", roughness: 0.9 }));
+    mWall.position.set(0, 1.8, -1.4);
+    memoryRoom.add(mWall);
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 2.0), new THREE.MeshStandardMaterial({ color: "#6b4a2e", roughness: 0.6 }));
+    bed.position.set(-0.55, 0.25, -0.35);
+    bed.castShadow = true;
+    memoryRoom.add(bed);
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.14, 1.9), new THREE.MeshStandardMaterial({ color: "#e9e4da", roughness: 0.9 }));
+    mattress.position.set(-0.55, 0.57, -0.35);
+    memoryRoom.add(mattress);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.32), new THREE.MeshStandardMaterial({ color: "#fafafa", roughness: 0.9 }));
+    pillow.position.set(-0.55, 0.68, -1.1);
+    memoryRoom.add(pillow);
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 1.1), new THREE.MeshStandardMaterial({ color: "#7d5ba6", roughness: 0.85 }));
+    blanket.position.set(-0.55, 0.66, 0.0);
+    memoryRoom.add(blanket);
+    const banig = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.012, 1.8), new THREE.MeshStandardMaterial({ map: banigTex, roughness: 0.95 }));
+    banig.position.set(0.5, 0.006, -0.25);
+    banig.receiveShadow = true;
+    memoryRoom.add(banig);
+    const thinPillow = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.24), new THREE.MeshStandardMaterial({ color: "#e6dccb", roughness: 0.9 }));
+    thinPillow.position.set(0.5, 0.04, -1.0);
+    memoryRoom.add(thinPillow);
+    const metal = new THREE.MeshStandardMaterial({ color: "#aeb4bd", metalness: 0.8, roughness: 0.3 });
+    const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.9, 10), metal);
+    ivPole.position.set(-1.25, 0.95, -0.9);
+    memoryRoom.add(ivPole);
+    const ivBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 5), metal);
+    ivBase.position.set(-1.25, 0.03, -0.9);
+    memoryRoom.add(ivBase);
+    const ivBag = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.22, 0.05),
+      new THREE.MeshStandardMaterial({ color: "#dff3ff", roughness: 0.15, transparent: true, opacity: 0.8 })
+    );
+    ivBag.position.set(-1.18, 1.72, -0.9);
+    memoryRoom.add(ivBag);
+    const mKey = new THREE.DirectionalLight("#e8ddc8", 1.6);
+    mKey.position.set(1.5, 3.0, 2.0);
+    mKey.target = mFloor;
+    memoryRoom.add(mKey);
+    const monitorBlip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.3, 0.22, 0.04),
+      new THREE.MeshStandardMaterial({ color: "#0e1a14", emissive: "#2bd46a", emissiveIntensity: 0.9 })
+    );
+    monitorBlip.position.set(-1.2, 1.25, -1.3);
+    memoryRoom.add(monitorBlip);
+    group.add(memoryRoom);
+  }
+
   // 10. WARM ORANGE NIGHT LIGHTING (matches report.html: soft frontal light, warm orange tone!)
   const keyLightPos = new THREE.Vector3(0.4, 3.35, 2.8);
   const warmKey = new THREE.DirectionalLight("#ffd4a3", 2.45);
@@ -455,7 +614,7 @@ export function buildFilipinoLivingRoomEnvironment(): FilipinoLivingRoomEnv {
   return {
     group,
     keyLightPos,
-    setCashFlight: (progress: number) => {
+    setCashFlight: (progress: number, toX = -1.08, toZ = -0.95) => {
       if (progress < 0 || progress > 1.15) {
         cashGroup.visible = false;
         return;
@@ -463,10 +622,10 @@ export function buildFilipinoLivingRoomEnvironment(): FilipinoLivingRoomEnv {
       cashGroup.visible = true;
       cashBills.forEach((b, i) => {
         const u = Math.max(0, Math.min(1, progress * 1.25 - i * 0.09));
-        const x = THREE.MathUtils.lerp(1.22, -1.08, u);
+        const x = THREE.MathUtils.lerp(1.22, toX, u);
         const arc = Math.sin(u * Math.PI) * (0.48 + i * 0.05);
         const y = 1.05 + arc;
-        const z = THREE.MathUtils.lerp(-1.05, -0.95, u) + Math.sin(u * 6 + i) * 0.08;
+        const z = THREE.MathUtils.lerp(-1.05, toZ, u) + Math.sin(u * 6 + i) * 0.08;
         b.position.set(x, y, z);
         b.rotation.set(Math.sin(u * 8 + i) * 0.35, u * 1.4 + i * 0.3, Math.cos(u * 7 + i) * 0.45);
       });
@@ -478,6 +637,16 @@ export function buildFilipinoLivingRoomEnvironment(): FilipinoLivingRoomEnv {
     setDuskBackdrop: (enabled: boolean) => {
       duskBackdrop.visible = enabled;
       roomShell.visible = !enabled;
+    },
+    setMemoryRoom: (visible: boolean) => {
+      memoryRoom.visible = visible;
+    },
+    setCandleFlicker: (t: number) => {
+      candleFlames.forEach((f, i) => {
+        const k = 0.85 + 0.15 * Math.sin(t * 13.1 + i * 1.7) * Math.sin(t * 7.3 + i);
+        f.scale.set(1, 1.9 * k, 1);
+      });
+      candleLights.forEach((l) => (l.intensity = 2.0 + 0.4 * Math.sin(t * 11.3)));
     },
     dispose: () => {
       disposables.forEach((d) => d.dispose());

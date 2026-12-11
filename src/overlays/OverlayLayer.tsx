@@ -159,11 +159,15 @@ export const TransitionOverlay: React.FC<TransitionOverlayProps> = ({
 };
 
 /** Huge dramatic center-screen kinetic text flash (Shot #62 impact flash!). */
-export const ImpactTextFlash: React.FC<{ text: string; active: boolean; accentColor?: string }> = ({
-  text,
-  active,
-  accentColor = "#fde047",
-}) => {
+export const ImpactTextFlash: React.FC<{
+  text: string;
+  active: boolean;
+  accentColor?: string;
+  /** Optional full-frame backdrop (default translucent navy). e.g. "#ffffff" for a white impact frame. */
+  background?: string;
+  /** Optional text stroke color (default near-black). Use "none" for no stroke. */
+  strokeColor?: string;
+}> = ({ text, active, accentColor = "#fde047", background = "rgba(7, 11, 22, 0.72)", strokeColor = "#05070c" }) => {
   const { width } = useVideoConfig();
   if (!active || !text) return null;
   const k = width / 720;
@@ -172,7 +176,7 @@ export const ImpactTextFlash: React.FC<{ text: string; active: boolean; accentCo
     <AbsoluteFill
       style={{
         pointerEvents: "none",
-        background: "rgba(7, 11, 22, 0.72)",
+        background,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -187,9 +191,9 @@ export const ImpactTextFlash: React.FC<{ text: string; active: boolean; accentCo
           fontSize: Math.round(68 * k),
           lineHeight: 1.05,
           color: accentColor,
-          WebkitTextStroke: `${Math.round(14 * k)}px #05070c`,
+          WebkitTextStroke: strokeColor === "none" ? undefined : `${Math.round(14 * k)}px ${strokeColor}`,
           paintOrder: "stroke fill",
-          textShadow: `0 ${Math.round(8 * k)}px ${Math.round(28 * k)}px rgba(0,0,0,0.92)`,
+          textShadow: strokeColor === "none" ? "none" : `0 ${Math.round(8 * k)}px ${Math.round(28 * k)}px rgba(0,0,0,0.92)`,
           textTransform: "uppercase",
         }}
       >
@@ -307,6 +311,59 @@ export const CameraHUD: React.FC<{
             {String(Math.round(mph)).padStart(2, "0")} MPH
           </span>
         )}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * Kinetic on-screen stamp text (upper third): slams in with a scale overshoot and slight rotation.
+ * Used for scripted on-screen text such as "AMPON KA LANG", "KINABUKASAN", "₱10,000".
+ */
+export const KineticStamp: React.FC<{
+  text: string;
+  /** Local frame since this stamp started (<0 hides). */
+  localFrame: number;
+  durationFrames: number;
+  color?: string;
+  topPct?: number;
+  fontPx?: number;
+  rotateDeg?: number;
+}> = ({ text, localFrame, durationFrames, color = "#ffffff", topPct = 16, fontPx = 74, rotateDeg = -4 }) => {
+  const { width } = useVideoConfig();
+  if (localFrame < 0 || localFrame >= durationFrames || !text) return null;
+  const k = width / 720;
+  const inT = Math.min(1, localFrame / 5);
+  const scale = localFrame < 5 ? 1.6 - 0.75 * inT : 0.85 + 0.15 * Math.min(1, (localFrame - 5) / 4) + Math.max(0, (localFrame - 9) * 0.003);
+  const outA = localFrame > durationFrames - 4 ? (durationFrames - localFrame) / 4 : 1;
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      <div
+        style={{
+          position: "absolute",
+          top: `${topPct}%`,
+          left: 0,
+          right: 0,
+          textAlign: "center",
+          transform: `scale(${scale.toFixed(3)}) rotate(${rotateDeg}deg)`,
+          opacity: outA,
+        }}
+      >
+        <span
+          style={{
+            fontFamily: "'Inter', 'Montserrat', 'Liberation Sans', 'Arial Black', sans-serif",
+            fontWeight: 900,
+            fontSize: Math.round(fontPx * k),
+            lineHeight: 1.0,
+            color,
+            WebkitTextStroke: `${Math.round(15 * k)}px #08080c`,
+            paintOrder: "stroke fill",
+            letterSpacing: "-0.02em",
+            textShadow: `0 ${Math.round(7 * k)}px ${Math.round(18 * k)}px rgba(0,0,0,0.85)`,
+          }}
+        >
+          {text}
+        </span>
       </div>
     </AbsoluteFill>
   );

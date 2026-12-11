@@ -170,6 +170,97 @@ export function createWallClockTexture(hour = 8, minute = 0): THREE.CanvasTextur
   return tex;
 }
 
+/** Framed pasiyam memorial portrait: "In Loving Memory — <name> • <years>" with a soft cartoon portrait. */
+export function createMemorialFrameTexture(name = "Lola Ising Reyes", years = "1941 – 2026"): THREE.CanvasTexture {
+  const W = 768;
+  const H = 560;
+  const [c, ctx] = makeCanvas(W, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#F8F1E2");
+  bg.addColorStop(1, "#E9DCC1");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#1E1A17";
+  ctx.lineWidth = 16;
+  ctx.strokeRect(20, 20, W - 40, H - 40);
+  ctx.strokeStyle = "#B88930";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(40, 40, W - 80, H - 80);
+
+  // Portrait oval (left) — simple white-oval cartoon Lola with grey bun, matching the cast style
+  const px = 210;
+  const py = 285;
+  ctx.fillStyle = "#D9CDB4";
+  ctx.beginPath();
+  ctx.ellipse(px, py, 128, 168, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#7A5A2A";
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.fillStyle = "#5A3E8C";
+  ctx.beginPath();
+  ctx.ellipse(px, py + 132, 84, 58, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.strokeStyle = "#141418";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(px, py - 8, 72, 64, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#B9BEC8";
+  ctx.beginPath();
+  ctx.ellipse(px, py - 64, 74, 28, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(px, py - 92, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#141418";
+  for (const ex of [-24, 24]) {
+    ctx.beginPath();
+    ctx.arc(px + ex, py - 10, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(px, py + 12, 20, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+
+  // Black mourning ribbon on the top-left corner
+  ctx.fillStyle = "#141418";
+  ctx.beginPath();
+  ctx.moveTo(40, 40);
+  ctx.lineTo(150, 40);
+  ctx.lineTo(40, 150);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#5A4630";
+  ctx.font = "italic 700 34px Georgia, 'Times New Roman', serif";
+  ctx.fillText("In Loving Memory", 530, 160);
+  ctx.fillStyle = "#1F2638";
+  ctx.font = "900 50px Georgia, 'Times New Roman', serif";
+  ctx.fillText("Lola Ising", 530, 248);
+  ctx.font = "900 50px Georgia, 'Times New Roman', serif";
+  ctx.fillText(name.replace(/^Lola Ising\s*/, "") || "Reyes", 530, 306);
+  ctx.fillStyle = "#8C2626";
+  ctx.font = "800 36px 'Inter', sans-serif";
+  ctx.fillText(years, 530, 384);
+  ctx.strokeStyle = "#B88930";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(400, 430);
+  ctx.lineTo(660, 430);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 export interface BillItem {
   label: string;
   sublabel: string;
@@ -198,6 +289,15 @@ export type ComputerScreenState =
       highlightRow: number;
       /** Optional custom bill rows. */
       bills?: BillItem[];
+      /** Optional portal chrome (title / right badge / patient sub-header / total row). */
+      title?: string;
+      headerRight?: string;
+      subHeader?: string;
+      total?: string;
+      /** Rows-only gaussian blur in canvas px (foreshadow: portal visible but unreadable). */
+      blurPx?: number;
+      /** Rack-focus: whole-screen blur in px (0 = sharp). */
+      screenBlurPx?: number;
     };
 
 /** Live code-animated 3D desktop monitor texture (Work Dashboard & 'Mga Bayarin' PAID list). */
@@ -218,14 +318,14 @@ export class ComputerScreenSurface {
     const key =
       state.mode === "dashboard"
         ? `dash|${Math.round(state.timeSec * 15)}`
-        : `bills|${state.paidCount}|${state.highlightRow}|${state.bills?.length ?? 5}`;
+        : `bills|${state.paidCount}|${state.highlightRow}|${state.bills?.length ?? 5}|${state.title ?? ""}|${state.total ?? ""}|${Math.round(state.blurPx ?? 0)}|${Math.round((state.screenBlurPx ?? 0) * 2)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
     if (state.mode === "dashboard") {
       this.drawDashboard(state.timeSec);
     } else {
-      this.drawBills(state.paidCount, state.highlightRow, state.bills ?? DEFAULT_TAGALOG_BILLS);
+      this.drawBills(state.paidCount, state.highlightRow, state.bills ?? DEFAULT_TAGALOG_BILLS, state);
     }
     this.texture.needsUpdate = true;
   }
@@ -369,10 +469,19 @@ export class ComputerScreenSurface {
     });
   }
 
-  private drawBills(paidCount: number, highlightRow: number, bills: BillItem[]) {
+  private drawBills(
+    paidCount: number,
+    highlightRow: number,
+    bills: BillItem[],
+    opts: Partial<Extract<ComputerScreenState, { mode: "bills" }>> = {}
+  ) {
     const ctx = this.ctx;
     const W = this.canvas.width;
     const H = this.canvas.height;
+    if (opts.title) {
+      this.drawPortal(paidCount, highlightRow, bills, opts);
+      return;
+    }
 
     // Clean dark-blue banking / bills portal matching Shots #38-#40 ('Mga Bayarin' + bright green PAID badges!)
     const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -455,6 +564,115 @@ export class ComputerScreenSurface {
     });
   }
 
+  /** Hospital billing portal: header, patient/payor line, rows with PAID pills, total. */
+  private drawPortal(
+    paidCount: number,
+    highlightRow: number,
+    bills: BillItem[],
+    opts: Partial<Extract<ComputerScreenState, { mode: "bills" }>>
+  ) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    ctx.save();
+    ctx.filter = (opts.screenBlurPx ?? 0) > 0.2 ? `blur(${(opts.screenBlurPx ?? 0).toFixed(1)}px)` : "none";
+
+    ctx.fillStyle = "#F3F6FA";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#0E7C66";
+    ctx.fillRect(0, 0, W, 86);
+    // hospital cross badge
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(30, 28, 30, 10);
+    ctx.fillRect(40, 18, 10, 30);
+    ctx.font = "900 34px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(opts.title ?? "Hospital Billing Portal", 78, 44);
+    if (opts.headerRight) {
+      ctx.textAlign = "right";
+      ctx.font = "800 20px 'Inter', sans-serif";
+      ctx.fillStyle = "#C9F2E6";
+      ctx.fillText(opts.headerRight, W - 30, 44);
+    }
+    if (opts.subHeader) {
+      ctx.fillStyle = "#DCEFEA";
+      ctx.fillRect(0, 86, W, 56);
+      ctx.fillStyle = "#0B3D33";
+      ctx.font = "800 25px 'Inter', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(opts.subHeader, 30, 115);
+    }
+
+    // Rows (optionally blurred into colourful unreadable tiles for the Act 3 foreshadow)
+    const rowsBlur = opts.blurPx ?? 0;
+    ctx.save();
+    if (rowsBlur > 0.2) ctx.filter = `blur(${rowsBlur.toFixed(1)}px)`;
+    const tileCols = ["#F59E0B", "#3B82F6", "#EC4899", "#10B981"];
+    const rowH = 86;
+    const startY = 158;
+    bills.forEach((item, idx) => {
+      const y = startY + idx * (rowH + 10);
+      const isHi = idx === highlightRow;
+      const isPaid = item.paid && idx < paidCount;
+      ctx.fillStyle = isHi ? "#E7FBF3" : "#FFFFFF";
+      ctx.beginPath();
+      ctx.roundRect(26, y, W - 52, rowH, 12);
+      ctx.fill();
+      ctx.strokeStyle = isHi ? "#16A34A" : "#D5DEE8";
+      ctx.lineWidth = isHi ? 5 : 2;
+      ctx.stroke();
+      // coloured category tile at row start (what reads as "game tiles" when blurred)
+      ctx.fillStyle = tileCols[idx % tileCols.length];
+      ctx.beginPath();
+      ctx.roundRect(42, y + 14, 58, 58, 12);
+      ctx.fill();
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#0F172A";
+      ctx.font = "800 29px 'Inter', sans-serif";
+      ctx.fillText(item.label, 118, y + 32);
+      ctx.fillStyle = "#64748B";
+      ctx.font = "600 20px 'Inter', sans-serif";
+      ctx.fillText(item.sublabel, 118, y + 62);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#0F172A";
+      ctx.font = "900 30px 'Inter', sans-serif";
+      ctx.fillText(item.amount, W - 218, y + 44);
+      if (isPaid) {
+        ctx.fillStyle = "#16A34A";
+        ctx.beginPath();
+        ctx.roundRect(W - 196, y + 18, 152, 50, 12);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "900 26px 'Inter', 'Arial Black', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("✓ PAID", W - 120, y + 44);
+      } else {
+        ctx.fillStyle = "#CBD5E1";
+        ctx.beginPath();
+        ctx.roundRect(W - 196, y + 18, 152, 50, 12);
+        ctx.fill();
+      }
+    });
+    if (opts.total) {
+      const y = startY + bills.length * (rowH + 10) + 4;
+      ctx.fillStyle = "#0F172A";
+      ctx.beginPath();
+      ctx.roundRect(26, y, W - 52, 62, 12);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 30px 'Inter', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("TOTAL", 50, y + 32);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#4ADE80";
+      ctx.font = "900 34px 'Inter', sans-serif";
+      ctx.fillText(opts.total, W - 50, y + 32);
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
   dispose() {
     this.texture.dispose();
   }
@@ -480,6 +698,39 @@ export type PhoneScreenState =
       whipOut?: number;
       /** Optional dramatic close-up text highlight. */
       highlightMessage?: boolean;
+    }
+  | {
+      /** Family group chat: title + one incoming message + floating laugh reacts. */
+      mode: "group_chat";
+      title: string;
+      sender: string;
+      message: string;
+      /** 0..1 reveal of the laughing reacts. */
+      reacts: number;
+    }
+  | {
+      /** Lock screen with a red notification badge count. */
+      mode: "lock_badge";
+      count: number;
+      timeText?: string;
+    }
+  | {
+      /** Smart gate admin app; revoke 0..1 animates the toggle + red REVOKE confirmation. */
+      mode: "gate_app";
+      revoke: number;
+      /** Highlight the REVOKE button (thumb-free tap pulse). */
+      tapPulse?: number;
+    }
+  | {
+      /** Big red lock "ACCESS REVOKED" error screen. */
+      mode: "access_revoked";
+      timeSec: number;
+    }
+  | {
+      /** Incoming SMS buzz banner over a dark lock screen. */
+      mode: "incoming";
+      contactName: string;
+      timeSec: number;
     };
 
 /** Live code-animated 3D Smartphone Screen texture (Buffering Spinner & Mama's Typing SMS Chat). */
@@ -500,14 +751,34 @@ export class PhoneScreenSurface {
     const key =
       state.mode === "buffering"
         ? `buf|${Math.round(state.spinPhase * 20)}|${state.statusText ?? ""}`
-        : `chat|${state.contactName}|${state.visibleMessage.length}|${state.showTypingDots ? Math.round(state.timeSec * 12) : 0}|${Math.round((state.whipOut ?? 0) * 30)}|${state.highlightMessage ? 1 : 0}`;
+        : state.mode === "chat"
+        ? `chat|${state.contactName}|${state.visibleMessage.length}|${state.showTypingDots ? Math.round(state.timeSec * 12) : 0}|${Math.round((state.whipOut ?? 0) * 30)}|${state.highlightMessage ? 1 : 0}`
+        : state.mode === "group_chat"
+        ? `gc|${state.title}|${Math.round(state.reacts * 20)}`
+        : state.mode === "lock_badge"
+        ? `lock|${state.count}`
+        : state.mode === "gate_app"
+        ? `gate|${Math.round(state.revoke * 30)}|${Math.round((state.tapPulse ?? 0) * 20)}`
+        : state.mode === "access_revoked"
+        ? `rev|${Math.round(state.timeSec * 8)}`
+        : `inc|${state.contactName}|${Math.round(state.timeSec * 15)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
     if (state.mode === "buffering") {
       this.drawBuffering(state.spinPhase, state.statusText ?? "Walang Internet Connection");
-    } else {
+    } else if (state.mode === "chat") {
       this.drawChat(state);
+    } else if (state.mode === "group_chat") {
+      this.drawGroupChat(state);
+    } else if (state.mode === "lock_badge") {
+      this.drawLockBadge(state.count, state.timeText ?? "7:42 AM");
+    } else if (state.mode === "gate_app") {
+      this.drawGateApp(state.revoke, state.tapPulse ?? 0);
+    } else if (state.mode === "access_revoked") {
+      this.drawAccessRevoked(state.timeSec);
+    } else {
+      this.drawIncoming(state.contactName, state.timeSec);
     }
     this.texture.needsUpdate = true;
   }
@@ -688,7 +959,288 @@ export class PhoneScreenSurface {
     ctx.font = "600 24px 'Inter', sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText("Mag-reply kay Mama...", 52, H - 56);
+    ctx.fillText(`Mag-reply kay ${state.contactName}...`, 52, H - 56);
+  }
+
+  private statusBar(timeText: string, dark = true) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    ctx.fillStyle = dark ? "#E2E8F0" : "#0F172A";
+    ctx.font = "800 24px 'Inter', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(timeText, 28, 34);
+    ctx.textAlign = "right";
+    ctx.fillText("▮▮▮ 78%", W - 28, 34);
+  }
+
+  private drawGroupChat(state: Extract<PhoneScreenState, { mode: "group_chat" }>) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    ctx.fillStyle = "#F1F5F9";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#1D4ED8";
+    ctx.fillRect(0, 0, W, 170);
+    this.statusBar("7:41 AM");
+    ctx.fillStyle = "#FFFFFF";
+    ctx.textAlign = "left";
+    ctx.font = "900 30px 'Inter', sans-serif";
+    ctx.fillText(state.title, 28, 100);
+    ctx.fillStyle = "#BFDBFE";
+    ctx.font = "700 20px 'Inter', sans-serif";
+    ctx.fillText("23 members", 28, 140);
+
+    // older bubble
+    ctx.fillStyle = "#E2E8F0";
+    ctx.beginPath();
+    ctx.roundRect(28, 210, 330, 70, 22);
+    ctx.fill();
+    ctx.fillStyle = "#475569";
+    ctx.font = "600 22px 'Inter', sans-serif";
+    ctx.fillText("Tito Boy: Pasiyam mamaya 6PM", 46, 246);
+
+    // sender + main message
+    ctx.fillStyle = "#64748B";
+    ctx.font = "800 22px 'Inter', sans-serif";
+    ctx.fillText(state.sender, 32, 322);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.roundRect(28, 340, W - 70, 150, 26);
+    ctx.fill();
+    ctx.strokeStyle = "#CBD5E1";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "900 40px 'Inter', sans-serif";
+    ctx.textBaseline = "top";
+    const words = state.message.split(" ");
+    let line = "";
+    let ly = 368;
+    for (const w of words) {
+      const next = line ? `${line} ${w}` : w;
+      if (ctx.measureText(next).width > W - 120 && line) {
+        ctx.fillText(line, 52, ly);
+        line = w;
+        ly += 50;
+      } else line = next;
+    }
+    ctx.fillText(line, 52, ly);
+    ctx.textBaseline = "middle";
+
+    // laughing react bubbles pop in one by one
+    const n = Math.floor(state.reacts * 3.999);
+    for (let i = 0; i < n; i++) {
+      const rx = 70 + i * 92;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(rx, 520, 38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#CBD5E1";
+      ctx.stroke();
+      ctx.font = "44px 'Noto Color Emoji', 'Apple Color Emoji', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("😂", rx, 522);
+    }
+    if (n > 0) {
+      ctx.fillStyle = "#64748B";
+      ctx.font = "800 22px 'Inter', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`${n} HaHa`, 70 + n * 92 - 20, 522);
+    }
+  }
+
+  private drawLockBadge(count: number, timeText: string) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#1E293B");
+    bg.addColorStop(1, "#0F172A");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#F8FAFC";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "800 96px 'Inter', sans-serif";
+    ctx.fillText(timeText.replace(/ (AM|PM)$/, ""), W / 2, 210);
+    ctx.font = "700 26px 'Inter', sans-serif";
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText("Sabado, Disyembre 12", W / 2, 290);
+    // Messenger-ish app icon with huge red badge
+    ctx.fillStyle = "#2563EB";
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 90, 430, 180, 180, 44);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.ellipse(W / 2, 515, 58, 48, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#EF4444";
+    ctx.beginPath();
+    ctx.arc(W / 2 + 92, 438, 62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#0F172A";
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 62px 'Inter', sans-serif";
+    ctx.fillText(String(count), W / 2 + 92, 442);
+    ctx.fillStyle = "#CBD5E1";
+    ctx.font = "800 28px 'Inter', sans-serif";
+    ctx.fillText(`${count} bagong mensahe`, W / 2, 700);
+  }
+
+  private drawGateApp(revoke: number, tapPulse: number) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    ctx.fillStyle = "#0B1220";
+    ctx.fillRect(0, 0, W, H);
+    this.statusBar("9:47 PM");
+    ctx.fillStyle = "#F8FAFC";
+    ctx.textAlign = "left";
+    ctx.font = "900 40px 'Inter', sans-serif";
+    ctx.fillText("SmartGate Home", 30, 112);
+    ctx.fillStyle = "#38BDF8";
+    ctx.font = "700 22px 'Inter', sans-serif";
+    ctx.fillText("Admin: Carlo Reyes", 30, 156);
+
+    const rows = [
+      { label: "Carlo (Admin)", on: true },
+      { label: "Boy's Fortuner", on: revoke < 0.5 },
+      { label: "Paolo's Car", on: true },
+      { label: "Guest Remote", on: true },
+    ];
+    rows.forEach((r, i) => {
+      const y = 210 + i * 118;
+      const hot = i === 1;
+      ctx.fillStyle = hot ? (revoke >= 0.5 ? "#3B1218" : "#13233D") : "#111A2E";
+      ctx.beginPath();
+      ctx.roundRect(24, y, W - 48, 100, 18);
+      ctx.fill();
+      if (hot) {
+        ctx.strokeStyle = revoke >= 0.5 ? "#EF4444" : "#38BDF8";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#F1F5F9";
+      ctx.font = "800 28px 'Inter', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(r.label, 50, y + 50);
+      // toggle
+      const tx = W - 130;
+      const ty = y + 30;
+      const knob = hot ? 1 - Math.min(1, revoke * 2) : r.on ? 1 : 0;
+      ctx.fillStyle = r.on && !(hot && revoke >= 0.5) ? "#22C55E" : "#EF4444";
+      ctx.beginPath();
+      ctx.roundRect(tx, ty, 90, 42, 21);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(tx + 21 + knob * 48, ty + 21, 17, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // REVOKE button
+    const by = 700;
+    const pulse = 1 + Math.sin(tapPulse * Math.PI) * 0.08;
+    ctx.save();
+    ctx.translate(W / 2, by + 50);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = revoke >= 0.5 ? "#B91C1C" : "#DC2626";
+    ctx.beginPath();
+    ctx.roundRect(-190, -50, 380, 100, 26);
+    ctx.fill();
+    ctx.strokeStyle = "#FCA5A5";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 46px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(revoke >= 0.5 ? "✓ REVOKED" : "REVOKE", 0, 2);
+    ctx.restore();
+  }
+
+  private drawAccessRevoked(t: number) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    const flash = 0.5 + 0.5 * Math.sin(t * 9);
+    ctx.fillStyle = "#1A0508";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(220, 38, 38, ${0.18 + flash * 0.16})`;
+    ctx.fillRect(0, 0, W, H);
+    this.statusBar("9:48 PM");
+    // lock icon
+    const cx = W / 2;
+    ctx.strokeStyle = "#FCA5A5";
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.arc(cx, 300, 70, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = "#EF4444";
+    ctx.beginPath();
+    ctx.roundRect(cx - 110, 290, 220, 170, 26);
+    ctx.fill();
+    ctx.fillStyle = "#1A0508";
+    ctx.beginPath();
+    ctx.arc(cx, 360, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(cx - 8, 360, 16, 46);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.textAlign = "center";
+    ctx.font = "900 54px 'Inter', 'Arial Black', sans-serif";
+    ctx.fillText("ACCESS", cx, 560);
+    ctx.fillText("REVOKED", cx, 622);
+    ctx.fillStyle = "#FECACA";
+    ctx.font = "800 26px 'Inter', sans-serif";
+    ctx.fillText("Vehicle: Boy's Fortuner", cx, 700);
+    ctx.fillText("ABC 1234", cx, 740);
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "700 21px 'Inter', sans-serif";
+    ctx.fillText("Contact admin: Carlo Reyes", cx, 820);
+  }
+
+  private drawIncoming(contactName: string, t: number) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#0D172A");
+    bg.addColorStop(1, "#060B16");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#E2E8F0";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "800 96px 'Inter', sans-serif";
+    ctx.fillText("10:02", W / 2, 200);
+    // buzzing banner
+    const jig = Math.sin(t * 60) * 5;
+    ctx.save();
+    ctx.translate(jig, 0);
+    ctx.fillStyle = "#1E3A6E";
+    ctx.beginPath();
+    ctx.roundRect(28, 330, W - 56, 150, 28);
+    ctx.fill();
+    ctx.strokeStyle = "#60A5FA";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = "#A78BFA";
+    ctx.beginPath();
+    ctx.arc(100, 405, 42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 40px 'Inter', sans-serif";
+    ctx.fillText(contactName.slice(0, 1), 100, 408);
+    ctx.textAlign = "left";
+    ctx.font = "900 38px 'Inter', sans-serif";
+    ctx.fillText(contactName, 164, 384);
+    ctx.fillStyle = "#93C5FD";
+    ctx.font = "700 24px 'Inter', sans-serif";
+    ctx.fillText("1 bagong mensahe · ngayon", 164, 430);
+    ctx.restore();
   }
 
   dispose() {

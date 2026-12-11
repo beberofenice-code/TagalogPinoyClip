@@ -99,7 +99,11 @@ export type HeldPropKind =
   | "smartphone_buffering"
   | "duffel_bag"
   | "peso_bills"
-  | "part2_sign";
+  | "part2_sign"
+  // "Ampon Ka Lang" episode props
+  | "peso_1000"
+  | "car_key"
+  | "glass_tray";
 
 export interface LightShading2D {
   /** Canvas-space angle in degrees that key light comes FROM (0 = right, -90 = top, -140 = top-left, 180 = left). */

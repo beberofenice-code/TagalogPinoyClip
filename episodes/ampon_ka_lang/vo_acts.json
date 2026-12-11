@@ -1,0 +1,100 @@
+{
+ "title": "Ampon Ka Lang",
+ "acts": [
+  {
+   "id": 1,
+   "start": 0.0,
+   "end": 6.4,
+   "text": "Pasiyam pa lang ni Lola, pinaghahatian na ang bahay. \"Ampon ka lang,\" sabi ni Tito. \"Wala kang karapatan.\"",
+   "speakers": [
+    [
+     "Ampon ka lang",
+     "tito"
+    ],
+    [
+     "Wala kang karapatan",
+     "tito"
+    ]
+   ],
+   "tempo": 1.15
+  },
+  {
+   "id": 2,
+   "start": 6.4,
+   "end": 19.4,
+   "text": "Siyam na gabi pa lang. Nakaupo na si Tito Boy sa upuan ni Lola. Si Paolo, kararating lang galing Maynila. Siya na raw ang tagapagmana. Ako? Nasa gilid. Nagliligpit ng mga baso.",
+   "tempo": 1.06
+  },
+  {
+   "id": 3,
+   "start": 19.4,
+   "end": 40.6,
+   "text": "\"Paolo, sa'yo na ang kwarto ni Lola,\" sabi ni Tito, sabay abot ng sampung libo. Tatlong taon akong natulog sa sahig ng kwartong 'yon. Gabi-gabi kong binabantayan si Lola. Dumaan si Tito sa likod ko. Sumilip sa monitor ko. \"Naglalaro na naman. Kaya walang asenso.\" Hindi ako sumagot.",
+   "speakers": [
+    [
+     "Paolo, sa'yo",
+     "tito"
+    ],
+    [
+     "Naglalaro",
+     "tito"
+    ]
+   ]
+  },
+  {
+   "id": 4,
+   "start": 40.6,
+   "end": 53.0,
+   "text": "Kinabukasan, alam na ng buong barangay. Sa GC ng pamilya: \"Ampon pala si Carlo?\" Sa bintana, si Aling Remy. Nakasilip na naman.",
+   "speakers": [
+    [
+     "Ampon pala",
+     "gc"
+    ]
+   ]
+  },
+  {
+   "id": 5,
+   "start": 53.0,
+   "end": 65.0,
+   "text": "Pagbalik ko sa sala, sumabog si Tito. \"Wala kang dugo ng pamilyang 'to! Lumayas ka!\" Si Tita Nena, nasa kusina. Hawak ang sandok. Hindi makatingin sa akin.",
+   "speakers": [
+    [
+     "Wala kang dugo",
+     "tito"
+    ]
+   ]
+  },
+  {
+   "id": 6,
+   "start": 65.0,
+   "end": 80.6,
+   "text": "'Yung monitor na tinawag niyang laro? Isandaan at apat na dialysis. ICU noong Oktubre. Burol at libing. Pati amilyar ng bahay. Ako ang nagbayad. Hindi ko sinumbat. Para kay Lola 'yon. Hindi para sa kanila.",
+   "tempo": 1.06
+  },
+  {
+   "id": 7,
+   "start": 80.6,
+   "end": 96.0,
+   "text": "Kaya ngumiti na lang ako. Isang bag lang ang dinala ko. Pagbaba ko ng hagdan, tumawa si Paolo. \"Salamat sa serbisyo, pinsan!\" Si Aling Remy, nagte-text na.",
+   "speakers": [
+    [
+     "Salamat sa serbisyo",
+     "paolo"
+    ]
+   ]
+  },
+  {
+   "id": 8,
+   "start": 96.0,
+   "end": 108.0,
+   "text": "Pero may isa pa akong binayaran. 'Yung smart gate. Revoke. Busina nang busina ang Fortuner ni Tito. Ayaw bumukas."
+  },
+  {
+   "id": 9,
+   "start": 108.0,
+   "end": 122.6,
+   "text": "Sa kanto, nag-vibrate ang phone ko. Si Tita Nena. Hindi raw ako ampon. Siya raw ang tunay kong nanay. Nagta-type pa siya."
+  }
+ ]
+}
