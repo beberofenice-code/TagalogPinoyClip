@@ -11,3 +11,8 @@ render_tmp/
 tmp_renders/
 *.tmp.png
 *.tmp.jpg
+
+# Generated audio / cached TTS (regenerable, large)
+audio/*.wav
+voice/**/*.wav
+voice/**/acts/
