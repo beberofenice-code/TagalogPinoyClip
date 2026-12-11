@@ -58,97 +58,135 @@ function drawArmChain(ctx: CanvasRenderingContext2D, arm: ArmChain, isFar = fals
   ctx.restore();
 }
 
-function drawPillPath(ctx: CanvasRenderingContext2D, cx: number, topY: number, w: number, h: number) {
-  const r = w * 0.48;
-  ctx.beginPath();
-  ctx.roundRect(cx - w * 0.5, topY, w, h, r);
-}
-
 function boilHash(seed: number, idx: number): number {
   let n = Math.imul((seed * 73856093) ^ (idx * 19349663), 0x27d4eb2d);
   n = (n ^ (n >>> 15)) >>> 0;
   return (n / 4294967296) * 2 - 1;
 }
 
-/** Draw an organic closed loop with subtle hand-drawn outline boil (when boilAmp > 0). */
-function traceWobblePoints(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, seed: number, boilAmp: number) {
-  const n = pts.length;
-  const wPts: Array<[number, number]> = pts.map(([x, y], i) => {
-    if (boilAmp <= 0.01) return [x, y];
-    const jx = boilHash(seed, i * 2) * boilAmp;
-    const jy = boilHash(seed, i * 2 + 1) * boilAmp;
-    return [x + jx, y + jy];
-  });
-  ctx.beginPath();
+interface PerimeterSample {
+  x: number;
+  y: number;
+  nx: number;
+  ny: number;
+}
+
+/**
+ * Build a closed organic Path2D by displacing evenly spaced perimeter samples along
+ * their outward normals with a 3-tap smoothed boil hash so fill, clip, and stroke
+ * align 1:1 with zero color bleed or tangential pinching.
+ */
+function buildWobbleClosedPath(
+  samples: PerimeterSample[],
+  seed: number,
+  boilAmp: number
+): Path2D {
+  const path = new Path2D();
+  const n = samples.length;
+  const wPts: Array<[number, number]> = new Array(n);
+
+  for (let i = 0; i < n; i++) {
+    const s = samples[i];
+    if (boilAmp <= 0.01) {
+      wPts[i] = [s.x, s.y];
+    } else {
+      const hPrev = boilHash(seed, (i - 1 + n) % n);
+      const hCur = boilHash(seed, i);
+      const hNext = boilHash(seed, (i + 1) % n);
+      const disp = (0.25 * hPrev + 0.5 * hCur + 0.25 * hNext) * boilAmp;
+      wPts[i] = [s.x + s.nx * disp, s.y + s.ny * disp];
+    }
+  }
+
   const last = wPts[n - 1];
   const first = wPts[0];
-  ctx.moveTo((last[0] + first[0]) * 0.5, (last[1] + first[1]) * 0.5);
+  path.moveTo((last[0] + first[0]) * 0.5, (last[1] + first[1]) * 0.5);
   for (let i = 0; i < n; i++) {
     const cur = wPts[i];
     const nxt = wPts[(i + 1) % n];
-    ctx.quadraticCurveTo(cur[0], cur[1], (cur[0] + nxt[0]) * 0.5, (cur[1] + nxt[1]) * 0.5);
+    path.quadraticCurveTo(cur[0], cur[1], (cur[0] + nxt[0]) * 0.5, (cur[1] + nxt[1]) * 0.5);
   }
-  ctx.closePath();
+  path.closePath();
+  return path;
 }
 
-function drawWobbleEllipseStroke(
-  ctx: CanvasRenderingContext2D,
+function buildWobbleEllipsePath(
   cx: number,
   cy: number,
   rx: number,
   ry: number,
   seed: number,
   boilAmp: number
-) {
+): Path2D {
   if (boilAmp <= 0.01) {
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    return;
+    const path = new Path2D();
+    path.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    return path;
   }
-  const segs = 32;
-  const pts: Array<[number, number]> = [];
+  const segs = 36;
+  const samples: PerimeterSample[] = [];
   for (let i = 0; i < segs; i++) {
     const a = (i / segs) * Math.PI * 2;
-    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const nxRaw = ca / rx;
+    const nyRaw = sa / ry;
+    const invLen = 1 / Math.hypot(nxRaw, nyRaw);
+    samples.push({
+      x: cx + ca * rx,
+      y: cy + sa * ry,
+      nx: nxRaw * invLen,
+      ny: nyRaw * invLen,
+    });
   }
-  traceWobblePoints(ctx, pts, seed, boilAmp);
-  ctx.stroke();
+  return buildWobbleClosedPath(samples, seed, boilAmp);
 }
 
-function drawWobblePillStroke(
-  ctx: CanvasRenderingContext2D,
+function buildWobblePillPath(
   cx: number,
   topY: number,
   w: number,
   h: number,
   seed: number,
   boilAmp: number
-) {
+): Path2D {
+  const r = Math.min(w * 0.5, h * 0.5);
   if (boilAmp <= 0.01) {
-    drawPillPath(ctx, cx, topY, w, h);
-    ctx.stroke();
-    return;
+    const path = new Path2D();
+    path.roundRect(cx - w * 0.5, topY, w, h, r);
+    return path;
   }
-  const r = Math.min(w * 0.48, h * 0.48);
-  const pts: Array<[number, number]> = [];
-  const arcPts = 8;
-  // Top semicircle (PI -> 2PI)
-  for (let i = 0; i <= arcPts; i++) {
-    const a = Math.PI + (i / arcPts) * Math.PI;
-    pts.push([cx + Math.cos(a) * r, topY + r + Math.sin(a) * r]);
+  const samples: PerimeterSample[] = [];
+  const arcSegs = 12;
+  const sideLen = Math.max(0, h - r * 2);
+  const sideSegs = Math.max(2, Math.round(sideLen / ((Math.PI * r) / arcSegs)));
+
+  // Top semicircle (PI -> 2PI, excluding endpoint duplicated by right edge)
+  for (let i = 0; i < arcSegs; i++) {
+    const a = Math.PI + (i / arcSegs) * Math.PI;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    samples.push({ x: cx + ca * r, y: topY + r + sa * r, nx: ca, ny: sa });
   }
-  // Right edge mid
-  pts.push([cx + w * 0.5, topY + h * 0.5]);
-  // Bottom semicircle (0 -> PI)
-  for (let i = 0; i <= arcPts; i++) {
-    const a = (i / arcPts) * Math.PI;
-    pts.push([cx + Math.cos(a) * r, topY + h - r + Math.sin(a) * r]);
+  // Right straight edge (topY + r -> topY + h - r)
+  for (let i = 0; i < sideSegs; i++) {
+    const t = i / sideSegs;
+    samples.push({ x: cx + r, y: topY + r + t * sideLen, nx: 1, ny: 0 });
   }
-  // Left edge mid
-  pts.push([cx - w * 0.5, topY + h * 0.5]);
-  traceWobblePoints(ctx, pts, seed + 17, boilAmp);
-  ctx.stroke();
+  // Bottom semicircle (0 -> PI, excluding endpoint duplicated by left edge)
+  for (let i = 0; i < arcSegs; i++) {
+    const a = (i / arcSegs) * Math.PI;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    samples.push({ x: cx + ca * r, y: topY + h - r + sa * r, nx: ca, ny: sa });
+  }
+  // Left straight edge (topY + h - r -> topY + r)
+  for (let i = 0; i < sideSegs; i++) {
+    const t = i / sideSegs;
+    samples.push({ x: cx - r, y: topY + h - r - t * sideLen, nx: -1, ny: 0 });
+  }
+
+  return buildWobbleClosedPath(samples, seed + 17, boilAmp);
 }
 
 /**
@@ -205,15 +243,14 @@ export function renderCharacterCanvas(
   const ty = skel.torsoTopY;
   const tw = M.TORSO_W;
   const th = M.TORSO_H;
+  const torsoPath = buildWobblePillPath(tx, ty, tw, th, boilSeed, boilAmp);
 
-  // Fill base outfit color & clip outfit details + directional shading inside pill
-  drawPillPath(ctx, tx, ty, tw, th);
+  // Fill base outfit color & clip outfit details + directional shading inside the exact same pill path
   ctx.fillStyle = app.outfitColor;
-  ctx.fill();
+  ctx.fill(torsoPath);
 
   ctx.save();
-  drawPillPath(ctx, tx, ty, tw, th);
-  ctx.clip();
+  ctx.clip(torsoPath);
 
   drawOutfitDetails(ctx, app, tx, ty, tw, th, facing);
 
@@ -256,11 +293,11 @@ export function renderCharacterCanvas(
 
   ctx.restore();
 
-  // Thick uniform #141418 outline on pill torso (with optional subtle hand-drawn outline boil!)
+  // Thick uniform #141418 outline on pill torso (matches fill/clip 1:1 with zero bleed)
   ctx.strokeStyle = M.OUTLINE_COLOR;
   ctx.lineWidth = M.OUTLINE_W;
   ctx.lineJoin = "round";
-  drawWobblePillStroke(ctx, tx, ty, tw, th, boilSeed, boilAmp);
+  ctx.stroke(torsoPath);
 
   ctx.restore();
 
@@ -270,6 +307,7 @@ export function renderCharacterCanvas(
   const hy = skel.headCenter[1];
   const rx = M.HEAD_RX;
   const ry = M.HEAD_RY;
+  const headPath = buildWobbleEllipsePath(hx, hy, rx, ry, boilSeed + 41, boilAmp);
 
   ctx.save();
   ctx.translate(hx, hy);
@@ -277,16 +315,12 @@ export function renderCharacterCanvas(
   ctx.translate(-hx, -hy);
 
   // Pure white head fill
-  ctx.beginPath();
-  ctx.ellipse(hx, hy, rx, ry, 0, 0, Math.PI * 2);
   ctx.fillStyle = app.headColor ?? "#FCFBFA";
-  ctx.fill();
+  ctx.fill(headPath);
 
   // Soft subtle perimeter/crescent edge shading inside head clip (keeps center face flat 2D!)
   ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(hx, hy, rx, ry, 0, 0, Math.PI * 2);
-  ctx.clip();
+  ctx.clip(headPath);
 
   const litCx = hx + ldx * rx * 0.42;
   const litCy = hy + ldy * ry * 0.42;
@@ -314,10 +348,11 @@ export function renderCharacterCanvas(
 
   ctx.restore();
 
-  // Thick uniform #141418 head outline (~7.5% of head radius, with optional subtle outline boil)
+  // Thick uniform #141418 head outline (~7.5% of head radius, matches fill/clip 1:1)
   ctx.strokeStyle = M.OUTLINE_COLOR;
   ctx.lineWidth = M.OUTLINE_W;
-  drawWobbleEllipseStroke(ctx, hx, hy, rx, ry, boilSeed + 41, boilAmp);
+  ctx.lineJoin = "round";
+  ctx.stroke(headPath);
 
   // 5. HAIR DOME (under hats if both set, otherwise standalone)
   const hair = app.hair ?? "none";
