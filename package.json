@@ -1,13 +1,17 @@
 {
-  "name": "claude-animated-shorts",
-  "version": "2.0.0",
+  "name": "tagalog-pinoy-clip",
+  "version": "3.0.0",
   "private": true,
-  "description": "Fast Three.js + Remotion vertical animated story shorts pipeline (720x1280, 50s / 1500 frames, 30fps CFR) with high-DPI 2D outlined characters inside detailed realistically lit 3D worlds.",
+  "description": "Fast Three.js + Remotion vertical Tagalog Pinoy Clip animated story pipeline (720x1280, flexible 60-130s / default 2:05, 30fps CFR) with armless & stick-IK 2D outlined characters, 6 Filipino PBR 3D household sets, live code-animated 3D screen UIs, and BS.1770-4 Tagalog audio.",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "bundle": "node templates/scripts/render.mjs bundle --rebundle",
     "stills:verify": "node templates/scripts/render.mjs verify-stills",
-    "render:starter": "node templates/scripts/render.mjs render-shots --comp StarterShort"
+    "stills:legacy": "node templates/scripts/render.mjs verify-legacy",
+    "timeline:pinoy": "node templates/scripts/export_timeline.mjs --story src/scenes/pinoyClipStory.ts --out out/pinoy_clip/timeline.json",
+    "audio:pinoy": "python3 templates/audio/mix.py --timeline out/pinoy_clip/timeline.json --out audio/pinoy_mix.wav",
+    "render:pinoy": "node templates/scripts/render.mjs render-shots --comp PinoyClipShort --timeline out/pinoy_clip/timeline.json --audio audio/pinoy_mix.wav --out out/pinoy_clip/pinoy-clip-720p.mp4",
+    "render:starter": "node templates/scripts/render.mjs render-shots --comp StarterShort --timeline out/starter/timeline.json"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",

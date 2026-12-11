@@ -1,13 +1,16 @@
 {
-  "pipeline": "threejs_remotion_2d_in_3d_v2",
+  "pipeline": "threejs_remotion_pinoy_clip_v3",
   "width": 720,
   "height": 1280,
   "fps": 30,
-  "duration_s": 70.0,
-  "total_frames": 2100,
+  "duration_s": 126.0,
+  "duration_range_s": [60.0, 130.0],
+  "total_frames": 3780,
   "cfr": true,
+  "arm_mode": "armless_floating",
+  "outline_boil_fps": 8,
+  "caption_mode": "line",
   "target_lufs": -14.0,
   "true_peak_dbtp": -1.2,
-  "shots_per_70s": [22, 32],
-  "cut_duration_s": [1.5, 3.5]
+  "avg_shot_s": 1.91
 }

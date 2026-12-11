@@ -440,6 +440,183 @@ export function drawOutfitDetails(
       ctx.stroke();
       break;
     }
+
+    case "long_sleeve_casual": {
+      // Protagonist's dark-blue casual long-sleeve top with soft crewneck rib & subtle side seam + dark pants hem
+      ctx.fillStyle = secondary;
+      ctx.fillRect(tx - tw, ty + th - 58, tw * 2, 72);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = thinInk;
+      ctx.beginPath();
+      ctx.moveTo(tx - tw, ty + th - 58);
+      ctx.lineTo(tx + tw, ty + th - 58);
+      ctx.stroke();
+
+      // Crewneck collar rib directly below chin
+      ctx.strokeStyle = shadeHex(primary, 0.72);
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.ellipse(cx, ty + 16, 44, 24, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = thinInk;
+      ctx.stroke();
+
+      // Subtle vertical hoodie/seam line for crisp 2D clothing read
+      ctx.strokeStyle = shadeHex(primary, 0.78);
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 50, ty + 48);
+      ctx.lineTo(cx - 56, ty + th - 62);
+      ctx.moveTo(cx + 50, ty + 48);
+      ctx.lineTo(cx + 56, ty + th - 62);
+      ctx.stroke();
+      break;
+    }
+
+    case "sando_tank": {
+      // Iconic Filipino white ribbed tank top (sando) + dark shorts lower band (Tatay)
+      // Warm-light skin / shoulder cutout arcs at top corners + deep U-scoop neck
+      ctx.fillStyle = secondary;
+      ctx.fillRect(tx - tw, ty + th - 64, tw * 2, 80);
+
+      // Subtle vertical cotton rib lines down white sando
+      ctx.strokeStyle = "rgba(120, 128, 142, 0.22)";
+      ctx.lineWidth = 3;
+      for (let dx = -60; dx <= 60; dx += 18) {
+        ctx.beginPath();
+        ctx.moveTo(tx + dx, ty + 22);
+        ctx.lineTo(tx + dx, ty + th - 64);
+        ctx.stroke();
+      }
+
+      // Scoop neckline & armhole trim lines
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = thinInk * 1.1;
+      ctx.beginPath();
+      ctx.ellipse(cx, ty + 12, 42, 34, 0, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+
+      // Armhole curves on left/right edges
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(tx + s * (tw * 0.54), ty + 52, 36, s > 0 ? Math.PI * 0.55 : -Math.PI * 0.1, s > 0 ? Math.PI * 1.1 : Math.PI * 0.45);
+        ctx.stroke();
+      }
+
+      // Shorts waistband
+      ctx.beginPath();
+      ctx.moveTo(tx - tw, ty + th - 64);
+      ctx.lineTo(tx + tw, ty + th - 64);
+      ctx.stroke();
+      break;
+    }
+
+    case "casual_tshirt": {
+      // Kuya's bright orange everyday Filipino t-shirt + dark shorts hem + sporty chest stripe
+      ctx.fillStyle = secondary;
+      ctx.fillRect(tx - tw, ty + th - 58, tw * 2, 74);
+
+      // Subtle relaxed horizontal chest band
+      ctx.fillStyle = accent;
+      ctx.fillRect(tx - tw, ty + 88, tw * 2, 24);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = thinInk * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(tx - tw, ty + 88);
+      ctx.lineTo(tx + tw, ty + 88);
+      ctx.moveTo(tx - tw, ty + 112);
+      ctx.lineTo(tx + tw, ty + 112);
+      ctx.moveTo(tx - tw, ty + th - 58);
+      ctx.lineTo(tx + tw, ty + th - 58);
+      ctx.stroke();
+
+      // Crewneck rib
+      ctx.strokeStyle = shadeHex(primary, 0.78);
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.ellipse(cx, ty + 15, 42, 22, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = thinInk;
+      ctx.stroke();
+      break;
+    }
+
+    case "daster_blouse": {
+      // Aling Susan's pink Filipino house blouse / daster with soft polka/floral dots & ruffled collar
+      ctx.fillStyle = accent;
+      for (let row = 0; row < 5; row++) {
+        for (let col = -2; col <= 2; col++) {
+          const px = tx + col * 38 + (row % 2) * 19;
+          const py = ty + 52 + row * 40;
+          ctx.beginPath();
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Curved neckline trim
+      ctx.strokeStyle = secondary;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.ellipse(cx, ty + 16, 46, 28, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = thinInk;
+      ctx.stroke();
+      break;
+    }
+
+    case "dress_apron": {
+      // Mama's lavender dress with crisp beige kitchen apron, shoulder straps, waist tie & front pocket!
+      const apronCol = app.outfitSecondary ?? "#E8D9BF";
+      const apronShade = shadeHex(apronCol, 0.86);
+
+      // Apron straps up to shoulders
+      ctx.strokeStyle = apronCol;
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.moveTo(cx - 42, ty + 10);
+      ctx.lineTo(cx - 42, ty + 78);
+      ctx.moveTo(cx + 42, ty + 10);
+      ctx.lineTo(cx + 42, ty + 78);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = thinInk * 0.9;
+      for (const sx of [-42, 42]) {
+        ctx.strokeRect(cx + sx - 9, ty + 8, 18, 72);
+      }
+
+      // Apron bib + full lower skirt
+      ctx.fillStyle = apronCol;
+      ctx.beginPath();
+      ctx.roundRect(cx - 48, ty + 62, 96, 62, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(cx - 72, ty + 118, 144, th - 110, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // Waistband tie strip
+      ctx.fillStyle = apronShade;
+      ctx.fillRect(tx - tw, ty + 114, tw * 2, 16);
+      ctx.beginPath();
+      ctx.moveTo(tx - tw, ty + 114);
+      ctx.lineTo(tx + tw, ty + 114);
+      ctx.moveTo(tx - tw, ty + 130);
+      ctx.lineTo(tx + tw, ty + 130);
+      ctx.stroke();
+
+      // Centered apron front pocket
+      ctx.fillStyle = apronShade;
+      ctx.beginPath();
+      ctx.roundRect(cx - 34, ty + 150, 68, 46, [4, 4, 14, 14]);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
   }
 
   ctx.restore();
@@ -517,6 +694,49 @@ export function drawHair2D(
     ctx.beginPath();
     ctx.ellipse(hx, hy, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95);
     ctx.quadraticCurveTo(hx, hy - ry * 0.32, hx - rx * 0.98, hy - ry * 0.16);
+    ctx.closePath();
+    fillWithShade();
+  } else if (hair === "bowl_cut") {
+    // Protagonist's iconic rounded black bowl-cut with straight bangs across forehead
+    ctx.beginPath();
+    ctx.ellipse(hx, hy - 4, rx * 1.05, ry * 1.06, 0, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.lineTo(hx + rx * 1.02, hy - ry * 0.18);
+    ctx.quadraticCurveTo(hx + rx * 0.52, hy - ry * 0.28, hx + 16, hy - ry * 0.32);
+    ctx.lineTo(hx + 6, hy - ry * 0.18);
+    ctx.lineTo(hx - 6, hy - ry * 0.33);
+    ctx.quadraticCurveTo(hx - rx * 0.56, hy - ry * 0.28, hx - rx * 1.02, hy - ry * 0.18);
+    ctx.closePath();
+    fillWithShade();
+  } else if (hair === "short_crop_thick") {
+    // Tatay / Kuya neat short dark crop sitting snugly over crown with crisp side temples
+    ctx.beginPath();
+    ctx.ellipse(hx, hy - 5, rx * 1.02, ry * 1.03, 0, Math.PI * 1.07, Math.PI * 1.93);
+    ctx.quadraticCurveTo(hx + rx * 0.65, hy - ry * 0.44, hx + dir * 24, hy - ry * 0.52);
+    ctx.quadraticCurveTo(hx - rx * 0.45, hy - ry * 0.44, hx - rx * 0.99, hy - ry * 0.22);
+    ctx.closePath();
+    fillWithShade();
+  } else if (hair === "short_bob_grey") {
+    // Aling Susan's puffy short grey auntie bob framing both cheeks
+    ctx.beginPath();
+    ctx.moveTo(hx - rx * 1.06, hy + ry * 0.34);
+    ctx.bezierCurveTo(hx - rx * 1.18, hy - ry * 0.3, hx - rx * 1.02, hy - ry * 1.18, hx, hy - ry * 1.14);
+    ctx.bezierCurveTo(hx + rx * 1.02, hy - ry * 1.18, hx + rx * 1.18, hy - ry * 0.3, hx + rx * 1.06, hy + ry * 0.34);
+    ctx.quadraticCurveTo(hx + rx * 0.92, hy + ry * 0.46, hx + rx * 0.84, hy + ry * 0.14);
+    ctx.quadraticCurveTo(hx + rx * 0.86, hy - ry * 0.38, hx + 18 * dir, hy - ry * 0.44);
+    ctx.quadraticCurveTo(hx - rx * 0.82, hy - ry * 0.38, hx - rx * 0.84, hy + ry * 0.14);
+    ctx.quadraticCurveTo(hx - rx * 0.92, hy + ry * 0.46, hx - rx * 1.06, hy + ry * 0.34);
+    ctx.closePath();
+    fillWithShade();
+  } else if (hair === "short_bob_mama") {
+    // Mama's soft short brown bob with gentle side part framing the face
+    ctx.beginPath();
+    ctx.moveTo(hx - rx * 1.04, hy + ry * 0.44);
+    ctx.bezierCurveTo(hx - rx * 1.12, hy - ry * 0.25, hx - rx * 0.96, hy - ry * 1.12, hx, hy - ry * 1.1);
+    ctx.bezierCurveTo(hx + rx * 0.96, hy - ry * 1.12, hx + rx * 1.12, hy - ry * 0.25, hx + rx * 1.04, hy + ry * 0.44);
+    ctx.quadraticCurveTo(hx + rx * 0.88, hy + ry * 0.5, hx + rx * 0.84, hy + ry * 0.12);
+    ctx.quadraticCurveTo(hx + rx * 0.82, hy - ry * 0.42, hx + 28, hy - ry * 0.56);
+    ctx.quadraticCurveTo(hx - rx * 0.78, hy - ry * 0.3, hx - rx * 0.84, hy + ry * 0.12);
+    ctx.quadraticCurveTo(hx - rx * 0.88, hy + ry * 0.5, hx - rx * 1.04, hy + ry * 0.44);
     ctx.closePath();
     fillWithShade();
   }
@@ -976,6 +1196,190 @@ export function drawHeldProp2D(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  } else if (prop === "tv_remote") {
+    // Tatay's signature floating TV remote with red power button, keypad & D-pad
+    ctx.fillStyle = "#2E323C";
+    ctx.beginPath();
+    ctx.roundRect(-24, -64, 48, 128, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Red power button top-left
+    ctx.fillStyle = "#E53935";
+    ctx.beginPath();
+    ctx.arc(-10, -46, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // D-pad ring
+    ctx.fillStyle = "#4F5666";
+    ctx.beginPath();
+    ctx.arc(0, -14, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#D8DEE9";
+    ctx.beginPath();
+    ctx.arc(0, -14, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Number buttons grid
+    ctx.fillStyle = "#7D8596";
+    for (let r = 0; r < 3; r++) {
+      for (let c = -1; c <= 1; c++) {
+        ctx.fillRect(c * 11 - 3.5, 14 + r * 13, 7, 7);
+      }
+    }
+  } else if (prop === "chicharon_bag") {
+    // Kuya's crinkly Filipino CHICHARON snack bag (red-gold packaging)
+    ctx.fillStyle = "#D93829";
+    ctx.beginPath();
+    ctx.moveTo(-38, -54);
+    ctx.lineTo(38, -54);
+    ctx.lineTo(32, -40);
+    ctx.quadraticCurveTo(44, 0, 34, 42);
+    ctx.lineTo(40, 54);
+    ctx.lineTo(-40, 54);
+    ctx.lineTo(-34, 42);
+    ctx.quadraticCurveTo(-44, 0, -32, -40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Yellow central snack label band
+    ctx.fillStyle = "#FFD147";
+    ctx.beginPath();
+    ctx.roundRect(-30, -24, 60, 46, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bold crispy text & pork-rind icon dots
+    ctx.fillStyle = "#8C1C13";
+    ctx.font = "900 13px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("CHICHA", 0, -6);
+    ctx.fillText("RON!", 0, 10);
+  } else if (prop === "wooden_ladle") {
+    // Mama's floating Filipino wooden ladle (sandok)
+    ctx.fillStyle = "#B87A42";
+    // Long handle
+    ctx.beginPath();
+    ctx.roundRect(-8, -88, 16, 118, 7);
+    ctx.fill();
+    ctx.stroke();
+    // Rounded wooden scoop bowl at bottom
+    ctx.fillStyle = "#9C6230";
+    ctx.beginPath();
+    ctx.ellipse(0, 42, 32, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Inner bowl shading
+    ctx.fillStyle = "#7D4C22";
+    ctx.beginPath();
+    ctx.ellipse(0, 44, 21, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (prop === "smartphone" || prop === "smartphone_buffering") {
+    // Dark smartphone with glowing chat or buffering screen
+    ctx.fillStyle = "#1B1E26";
+    ctx.beginPath();
+    ctx.roundRect(-28, -52, 56, 104, 11);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing screen
+    ctx.fillStyle = prop === "smartphone_buffering" ? "#172030" : "#DDF0FF";
+    ctx.beginPath();
+    ctx.roundRect(-22, -42, 44, 82, 5);
+    ctx.fill();
+
+    if (prop === "smartphone_buffering") {
+      // White buffering spinner ring!
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.arc(0, -4, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(0, -4, 13, -Math.PI * 0.4, Math.PI * 0.65);
+      ctx.stroke();
+    } else {
+      // Crisp chat bubbles on phone screen
+      ctx.fillStyle = "#2F80ED";
+      ctx.beginPath();
+      ctx.roundRect(-16, -26, 28, 12, 5);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.roundRect(-12, -8, 28, 14, 5);
+      ctx.fill();
+    }
+  } else if (prop === "duffel_bag") {
+    // Protagonist's single packed travel bag ("Isang bag lang")
+    ctx.fillStyle = "#364152";
+    ctx.beginPath();
+    ctx.roundRect(-52, -30, 104, 68, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    // Carry handle arc
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = OW * 0.85;
+    ctx.beginPath();
+    ctx.arc(0, -30, 24, Math.PI, 0);
+    ctx.stroke();
+
+    // Front zippered pocket & strap bands
+    ctx.fillStyle = "#262E3B";
+    ctx.lineWidth = OW * 0.55;
+    ctx.fillRect(-32, -30, 12, 68);
+    ctx.fillRect(20, -30, 12, 68);
+    ctx.strokeRect(-32, -30, 12, 68);
+    ctx.strokeRect(20, -30, 12, 68);
+    ctx.fillStyle = "#4A586E";
+    ctx.beginPath();
+    ctx.roundRect(-18, -8, 36, 30, 6);
+    ctx.fill();
+    ctx.stroke();
+  } else if (prop === "peso_bills") {
+    // Crisp green Philippine peso bill stack (flying cash / load money)
+    ctx.fillStyle = "#3FA65C";
+    ctx.beginPath();
+    ctx.roundRect(-42, -22, 84, 44, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#A5E8B4";
+    ctx.beginPath();
+    ctx.roundRect(-34, -14, 68, 28, 3);
+    ctx.fill();
+    ctx.fillStyle = "#1E5930";
+    ctx.font = "900 22px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("₱500", 0, 1);
+  } else if (prop === "part2_sign") {
+    // Series retention cliffhanger cardboard sign: "FOLLOW FOR PART 2"
+    ctx.fillStyle = "#F5E6C8";
+    ctx.beginPath();
+    ctx.roundRect(-162, -62, 324, 124, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner accent border
+    ctx.strokeStyle = "#C9482B";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(-148, -48, 296, 96, 8);
+    ctx.stroke();
+
+    ctx.fillStyle = "#141418";
+    ctx.font = "900 34px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("FOLLOW FOR", 0, -16);
+    ctx.fillStyle = "#D93829";
+    ctx.font = "900 42px 'Inter', 'Arial Black', sans-serif";
+    ctx.fillText("PART 2", 0, 26);
   }
 
   ctx.restore();

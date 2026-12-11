@@ -1,50 +1,30 @@
 ---
-name: cartoon-3d-short
-description: Make a 70s (1:10, 2,100 frames @ 30fps CFR) vertical 720x1280 animated story short in Three.js + Remotion with 100% visual accuracy to the "2D minimalist outlined characters inside detailed, realistically lit 3D worlds" style (high-DPI 2D canvas character rigs with 1.12:1 white oval heads, thick #141418 outlines, zero-neck pill torsos, 2-bone IK/FK articulated stick limbs, small round black ball hands, L-bend feet, rapid expression & A/E/O/M phoneme swaps, detailed PBR 3D rooms/vehicles/mines with ZERO world outlines, real 3D character shadows, Thin-Lens Bokeh DOF, selective HDR Bloom, ACES Filmic tone mapping, fast 1.5-3.5s camera cuts, -14 LUFS audio + SFX, and centered 1-2 word bold outlined captions). Use when the user asks for a cartoon 3D short, history/science/folklore animated short, or says "use the cartoon short skill".
+name: tagalog-pinoy-clip
+description: Make 60-130s (default 2:05 / 126s / 3,780 frames @ 30fps CFR, ~66 rapid cuts) vertical 720x1280 Tagalog Pinoy Clip animated family drama & revenge/twist shorts in Three.js + Remotion with armless 2D outlined cutout characters + floating props + 8fps subtle outline boil (or stick-IK mode), 6 clean stylized PBR Filipino household & barangay 3D sets (ZERO world outlines), live code-animated 3D screen UIs (WorkDashboard, Mga Bayarin green PAID tracker, phone buffering, Mama's live typing SMS), micro-flash & jump-cut escalation camera grammar, shake/wipe/zoom/flash transitions, ElevenLabs eleven_v4 Tagalog voiceover, F-major 89/178 BPM drama score, 16-sound selective Pinoy SFX bank (-14 LUFS), and line-by-line Tagalog captions.
 ---
 
-# Cartoon 3D Story Short — Three.js + Remotion 2D-in-3D Pipeline
+# TagalogPinoyClip — Three.js + Remotion Viral Tagalog 2D-in-3D Pipeline
 
-Fast **Three.js + Remotion** rendering pipeline built for the viral **2D Minimalist Outlined Characters inside Detailed, Realistically Lit 3D Worlds** aesthetic (`720×1280`, `70s` / `1:10` / `2,100` frames, `30fps` CFR), paired with **ElevenLabs `eleven_v4`** narration and **BS.1770-4 (`-14.0 LUFS`)** procedural music & frame-synced SFX.
+Fast **Three.js + Remotion** vertical storytelling pipeline engineered specifically for viral **Tagalog / Taglish Filipino family drama & twist shorts** (`720×1280`, flexible `60–130 s`, default `2:05` / `126 s` / `3,780` frames @ `30 fps` CFR), pairing **armless 2D outlined cutout characters + floating props + 8 fps subtle outline boil** (with `stick_ik` also supported) inside **6 clean stylized PBR Filipino 3D household & barangay worlds**, **live code-animated 3D monitor/smartphone UIs**, **ElevenLabs `eleven_v4`** Tagalog narration, and **BS.1770-4 (`-14.0 LUFS`)** F-major drama score & selective Pinoy SFX.
 
-## Locked Default Output Spec (`pipeline.config.json`)
-- **Renderer:** **Three.js + Remotion** (`@remotion/three`, `@react-three/fiber`, `@react-three/postprocessing`, `postprocessing`)
-- **Resolution:** **`720×1280`** (9:16 vertical 720p)
-- **Duration:** **`70 seconds (1:10)`** (`2,100` frames; target band `67–73 s`, `~175–205` spoken words)
-- **Frame Rate:** **`30 FPS`** constant frame rate (`CFR`, enforced via FFmpeg `-fps_mode cfr`, `r_frame_rate == avg_frame_rate == 30/1`)
-- **Post-Processing:** Two-pass **Thin-Lens Bokeh Depth of Field** (crisp foreground characters, softly blurred 3D backgrounds & near foreground props) + **Selective HDR Bloom** (`threshold >= 1.15`, glowing lights/gold piles, white faces never bloom) + **ACES Filmic** tone mapping
-- **Audio:** **`-14.0 LUFS`** integrated / **`-1.2 dBTP`** true peak (`48 kHz` stereo -> `256 kbps` AAC), mixing voiceover + music bed + frame-synced SFX (cut whooshes, footsteps, prop clinks, room tone)
-- **Captions:** Centered lower-third (`~17%` from bottom), **`1–2` words per beat**, bold white sans-serif with thick black outline and drop shadow (`src/overlays/OverlayLayer.tsx`)
+## Core Specs (`pipeline.config.json`)
+- **Resolution & FPS:** `720×1280` (9:16 vertical), `30 FPS` strict CFR (`-fps_mode cfr`)
+- **Duration & Pacing:** `60–130 s` flexible band (default `126 s` / `2:05`, `~52–72` shots, `~1.9 s` avg cut, supporting `0.1–0.3 s` `micro_flash` shock beats, `jump_cut` punch-ins, and `3.7–5.0 s` screen/cliffhanger holds)
+- **Strict Visual Split:** `#141418` 2D outlines ONLY on characters & small character props; ZERO outlines on 3D rooms, furniture, appliances, streets, or devices; Two-pass Thin-Lens Bokeh DOF + Selective HDR Bloom (`>= 1.18`) + ACES Filmic
+- **Color-Temp Arc:** ~83% warm orange domestic interior (`sala`, `window`, `kitchen`, `stairs_router`), ~11% neutral realization (`desk`, close-ups), ~6% cool night blue (`street` SMS cliffhanger) + emotional pink-purple dusk backdrop option
 
-## Core Architecture
-- **High-DPI 2D Character Rig in 3D Space (`src/characters/`):**
-  - Rendered onto crisp `900×1350` 2D vector canvases positioned in Three.js 3D space as upright camera-facing cards (`CharacterRig2D.ts`) casting **real anatomically-accurate 3D shadows** onto floors, beds, vehicles, and walls via light-aligned alpha-tested shadow depth casters. Never use low-poly 3D spheres/cylinders for characters.
-  - **Head:** Slightly wide white oval (`1.12:1` W:H) with a thick uniform `#141418` outline (`~7%` of head radius) and soft subtle perimeter shading so scene light tints edges naturally while keeping the face crisp flat 2D.
-  - **Torso (Zero Neck):** Compact vertical rounded-rectangle pill capsule (`width = 0.70 × headWidth`, `height = 1.15 × headHeight`) sitting directly beneath the head with matching thick `#141418` outline.
-  - **Wardrobe, Hair & Hat Library (`wardrobe.ts`):** Crisp 2D outfits clipped inside the pill torso (`collared_shirt`, `sheriff_uniform`, `suit_waistcoat`, `hospital_gown`, `patterned_robe`, `armor_tunic`, `mechanic_jacket`), bold-outlined hair domes (`dome_short`, `swept_tuft`, `parted`, `bun`), hats (`campaign_hat`, `top_hat`, `captain_cap`, `wide_brim_hat`, `conical_hat`), and `forehead_sunglasses`.
-  - **Limbs, Hands & Feet (`poseSolver.ts`):** Thin uniform-width `#18181C` stick arms and legs with 2-bone analytical IK/FK elbow & knee joints, **small round black ball hands**, and **short angled L-bend line feet** (`35–45°` ankle bend).
-  - **Expressions & Lip-Sync (`expressions.ts`):** Rapid-swap 2D faces (`deadpan_half_lid`, `angry_furrow`, `happy_mustache_laugh`, `starry_excited_grin`, `worried_grimace`, plus `surprised_wide`, `skeptical_smirk`, `warm_smile`) and lip-sync phoneme shapes (`A / E / O / M / rest`).
-  - **Natural Poses & Micro-Animation (`poseSolver.ts`):** `hand_on_hip`, `two_hand_hold_prop` (gripping coffee cup, clipboard, wrench, lantern, or rod with both ball hands), `point_or_present`, `sitting_bent_knees` (Z-folded knees perched on bed edges, chairs, or bridge beams), and `walk_stride`. Always drive continuous idle breathing bob, snappy `10°–20°` spring-eased head tilts & torso leans on dialogue beats, eyebrow bounces on stressed words, blinks, and voiceover-synced mouth movement.
-
-## Strict Visual Split Rule (`src/scenes/`)
-- **Bold 2D Outlines Strictly on Characters & Small Held Props:** Only `CharacterRig2D` characters and small 2D held character props use `#141418` ink outlines.
-- **ZERO Outlines on 3D Worlds:** 3D rooms, vehicles, bridges, mines, walls, furniture, terrain, and props must **NEVER** have black cartoon outlines, inverted hulls, or screen-space ink passes.
-- **Detailed PBR 3D Worlds & Lighting (`pbrTextures.ts`, `environments/`, `postfx.tsx`):** Use procedural PBR albedo + roughness + normal maps, PMREM reflections, shadow-casting directional key lights (`2048×2048` PCFSoftShadowMap), hemisphere fill, and warm practical point lights (hex garage ceiling LEDs, floor/hanging lanterns, volumetric window sunbeams, torches).
-
-## Fast-Paced Camera Director Grammar (`src/scenes/cameraDirector.ts`)
-- **Cut Cadence:** Cut every **`1.5–3.5 seconds`** (`45–105` frames), producing **`22–32` shots per 70s Short** (`validateShotSchedule` enforces this).
-- **Shot Rotation:** Never repeat identical consecutive angles in the same scene. Rotate across `low_dutch` (`3°–8°` Dutch roll), `foreground_ots` (framing past blurred foreground 3D props), `two_shot`, `closeup_reaction`, `medium_action`, and `wide_establish`.
-- **Continuous Motion:** Every shot must keep continuous camera push-in/glide, subtle organic handheld drift, and SFX-synced impact shakes on punch beats (zero frozen frames).
+## Key Modules
+1. **Dual-Mode 2D Character Rig (`src/characters/`):** `armMode: "armless_floating"` (default for Pinoy Clips) + `"stick_ik"`, `outlineBoilFps: 8`, Filipino outfits (`long_sleeve_casual`, `sando_tank`, `casual_tshirt`, `daster_blouse`, `dress_apron`), hair (`bowl_cut`, `short_crop_thick`, `short_bob_grey`, `short_bob_mama`), faces (`dot_blank`, `dot_frown`, `smug_grin`, `yell_teeth_bared`, `downcast_sad`, `eyes_closed_relief`, `wide_shock`, `gossip_whisper`, `mock_laugh`), poses (`lying_sofa`, `window_peek`, `jump_shock`, `hold_sign`), floating props (`tv_remote`, `chicharon_bag`, `wooden_ladle`, `smartphone`, `smartphone_buffering`, `duffel_bag`, `peso_bills`, `part2_sign`), and Tagalog phoneme lip-sync.
+2. **Live Code-Animated 3D Screens (`src/screens/diegeticScreens.ts`):** `createWallCertificateTexture`, `createWallClockTexture`, `ComputerScreenSurface` (`dashboard` & `Mga Bayarin` green `PAID` rows), and `PhoneScreenSurface` (`buffering` spinner & `chat` live typing + 3-dot indicator + whip-away).
+3. **6 Filipino 3D PBR Sets (`src/scenes/environments/`):** `FilipinoLivingRoomEnv`, `BarangayWindowEnv`, `FilipinoKitchenEnv`, `DeskComputerEnv`, `StairsRouterEnv`, `BarangayStreetEnv`.
+4. **Transitions & Captions (`src/scenes/cameraDirector.ts`, `src/overlays/OverlayLayer.tsx`):** `cut`, `jump_cut`, `shake_transition`, `wipe`, `zoom_transition`, `flash_cut`, `ImpactTextFlash`, and dual-mode `PopCaptions` (`mode="line"` / `"pop"`).
+5. **Audio Engine (`templates/audio/`):** F-major `89.1/178.2 BPM` emotional score with router-unplug silence drop (`music.py`) + 16-sound selective Pinoy SFX bank (`sfx.py`: pops, dings, clicks, `PAID` stamps, router LED deaths, phone buzz, rare whooshes) -> `-14.0 LUFS` / `-1.2 dBTP` (`mix.py`).
 
 ## Production Pipeline
-1. **Bootstrap environment:** `bash env-setup.sh` (verifies Node 18+, installs npm deps, verifies Chrome/Chromium, FFmpeg, Python 3.10+ with `numpy`/`scipy`/`pillow`).
-2. **Script (`SCRIPT.md`):** Target `~175–205` spoken words (`~70 s` / `1:10`, voice starts at frame `1–4`, zero intro/outro).
-3. **Voiceover (`voice/`):** `python3 templates/scripts/gen_voice_v4.py --script SCRIPT.md --out-dir voice --model eleven_v4 --speed 1.15` (never log API keys).
-4. **Timeline export:** `node templates/scripts/export_timeline.mjs --story src/scenes/starterStory.ts --out out/starter/timeline.json`
-5. **Visual Gate (Stills):** `node templates/scripts/render.mjs stills --comp StarterShort --timeline out/starter/timeline.json` -> inspect contact sheet (`python3 templates/scripts/make_review_grid.py`).
-6. **Audio Mix (`-14.0 LUFS`):** `python3 templates/audio/mix.py --timeline out/starter/timeline.json --out audio/mix.wav`
-7. **Per-Shot Render & CFR Stitch:** `node templates/scripts/render.mjs render-shots --comp StarterShort --timeline out/starter/timeline.json --audio audio/mix.wav --out out/starter/starter-720p.mp4`
-8. **QA Gate:** `python3 templates/scripts/short_qa.py out/starter/starter-720p.mp4 out/starter/qa out/starter/shots_qa.json`
-
-Style-reference rule:
-- `references/` holds private study material. Never upload, publish, or send it, never copy scripts/characters/shots verbatim, and never mention the reference channel name.
+1. **Bootstrap:** `bash env-setup.sh` && `npm run typecheck`
+2. **Story & Formula:** Follow `TAGALOG_DRAMA_FORMULA.md` (33-beat viral structure) and write Tagalog `SCRIPT.md`.
+3. **Voiceover:** `python3 templates/scripts/gen_voice_v4.py --script SCRIPT.md --out-dir voice --model eleven_v4 --speed 1.15`
+4. **Timeline Export:** `npm run timeline:pinoy` (or `--story src/scenes/<yourStory>.ts --out out/<slug>/timeline.json`)
+5. **Visual Stills Gate:** `npm run stills:verify` (renders all 6 Filipino showcase frames into `test_renders/`)
+6. **Audio Mix (`-14.0 LUFS`):** `npm run audio:pinoy`
+7. **Render & QA:** `npm run render:pinoy` && `python3 templates/scripts/short_qa.py out/pinoy_clip/pinoy-clip-720p.mp4 out/pinoy_clip/qa out/pinoy_clip/shots_qa.json`

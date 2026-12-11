@@ -146,10 +146,16 @@ export class CharacterRig2D {
   ) {
     // 1. Redraw high-DPI 2D canvas only when quantized state changes
     const q = (v: number | undefined, step = 10) => Math.round((v ?? 0) * step);
+    const boilFps = this.appearance.outlineBoilFps ?? 0;
+    const boilStep = boilFps > 0 ? Math.floor(((state.boilFrame ?? 0) * boilFps) / 30) : 0;
     const key = [
       state.pose,
       state.upperPose ?? "",
       state.heldProp ?? "none",
+      q(state.floatingPropOffset?.[0], 2),
+      q(state.floatingPropOffset?.[1], 2),
+      q(state.floatingPropScale ?? 1, 20),
+      boilStep,
       state.expression,
       state.phoneme ?? "rest",
       state.facing ?? 0,
@@ -209,8 +215,13 @@ export class CharacterRig2D {
     }
 
     // Contact shadow only when standing on ground
-    const isSitting = state.pose === "sitting_bent_knees" || state.anchorMode === "seat";
-    this.contactBlob.visible = !isSitting;
+    const hideContact =
+      state.pose === "sitting_bent_knees" ||
+      state.pose === "lying_sofa" ||
+      state.pose === "window_peek" ||
+      state.pose === "jump_shock" ||
+      state.anchorMode === "seat";
+    this.contactBlob.visible = !hideContact;
   }
 
   dispose() {

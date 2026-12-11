@@ -29,10 +29,12 @@ API = "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps"
 
 DEFAULT_BREATH_WORDS = {
     # English story/comedy pivots
-    "Luckily", "Unluckily", "You", "Wait", "Until", "But", "However", "Shortest",
-    # Tagalog story/comedy pivots
-    "Mabuti", "Masama", "Pero", "Walang", "Biglang", "Ang", "Parang",
-    "Kinabukasan", "Nandoon", "Sino", "Abangan", "Tumingin", "Lumipas", "Okay",
+    "Luckily", "Unluckily", "You", "Wait", "Until", "But", "However", "Shortest", "Follow",
+    # Tagalog Pinoy family drama & storytelling pivots
+    "Mabuti", "Masama", "Pero", "Walang", "Wala", "Biglang", "Ang", "Parang",
+    "Kinabukasan", "Nandoon", "Sino", "Abangan", "Tumingin", "Lumipas", "Okay", "Sige",
+    "Anak", "Tatay", "Tay", "Kuya", "Mama", "Palamunin", "Hinugot", "Pasalamat",
+    "Tatlong", "Akala", "Napatigil", "Hindi", "Kaya", "Ako", "Isang", "Huminto",
 }
 
 
@@ -49,7 +51,7 @@ def extract_narration(script_path: str) -> list[str]:
                 continue
             if not in_body:
                 continue
-            if s.startswith("#") or s.startswith("("):
+            if s.startswith("#") or s.startswith("(") or s == "---" or s.startswith("- **"):
                 continue
             lines.append(s)
     return lines

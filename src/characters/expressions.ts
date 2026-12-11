@@ -172,15 +172,18 @@ export function drawFace2D(
     hasBrimHat: boolean;
     facialHair: FacialHairKind;
     facialHairColor: string;
+    thickBrows?: boolean;
   }
 ) {
   const u = M.HEAD_W / 100; // 2.46 design px per % of head width
   const shiftX = opts.facing * 9.5 * u;
   const fx = cx + shiftX;
   const ey = cy - 1.5 * u;
-  const eyeSpacing = opts.expression === "surprised_wide" ? 13.5 * u : 14.5 * u;
+  const isWideShock = opts.expression === "surprised_wide" || opts.expression === "wide_shock";
+  const eyeSpacing = isWideShock ? 13.8 * u : 14.5 * u;
   const browBaseY = ey - (opts.hasBrimHat ? 12.6 : 16.5) * u - opts.browBounce * 4.0 * u;
   const lw = 3.9 * u;
+  const browMul = opts.thickBrows ? 1.58 : 1.0;
 
   ctx.save();
   ctx.lineCap = "round";
@@ -192,7 +195,7 @@ export function drawFace2D(
     const lx = ex + opts.lookX * 3.2 * u;
     const ly = ey + opts.lookY * 2.2 * u;
 
-    if (opts.blink) {
+    if (opts.blink && opts.expression !== "wide_shock" && opts.expression !== "eyes_closed_relief") {
       ctx.strokeStyle = INK;
       ctx.lineWidth = lw;
       ctx.beginPath();
@@ -201,9 +204,21 @@ export function drawFace2D(
       ctx.stroke();
     } else {
       switch (opts.expression) {
+        case "dot_blank":
+        case "dot_frown":
+        case "gossip_whisper": {
+          // Signature Tagalog Pinoy Clip crisp round black dot eyes!
+          const dotR = opts.expression === "dot_frown" ? 5.6 * u : 5.2 * u;
+          ctx.fillStyle = INK;
+          ctx.beginPath();
+          ctx.arc(lx, ly, dotR, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
         case "deadpan_half_lid":
-        case "skeptical_smirk": {
-          // Iconic flat upper eyelid bar + dark half-disc underneath (matches viral reference!)
+        case "skeptical_smirk":
+        case "smug_grin": {
+          // Flat upper eyelid bar + dark half-disc underneath
           ctx.fillStyle = INK;
           ctx.beginPath();
           ctx.ellipse(lx, ly - 0.8 * u, 7.2 * u, 6.6 * u, 0, 0, Math.PI);
@@ -217,7 +232,8 @@ export function drawFace2D(
           ctx.stroke();
           break;
         }
-        case "angry_furrow": {
+        case "angry_furrow":
+        case "yell_teeth_bared": {
           // Narrowed fierce lidded eye tilted inward
           ctx.fillStyle = INK;
           ctx.beginPath();
@@ -225,20 +241,41 @@ export function drawFace2D(
           ctx.closePath();
           ctx.fill();
           ctx.strokeStyle = INK;
-          ctx.lineWidth = lw * 1.05;
+          ctx.lineWidth = lw * 1.1;
           ctx.beginPath();
-          ctx.moveTo(ex - side * 9.5 * u, ey + 2.2 * u);
-          ctx.lineTo(ex + side * 9.5 * u, ey - 2.6 * u);
+          ctx.moveTo(ex - side * 9.5 * u, ey + 2.6 * u);
+          ctx.lineTo(ex + side * 9.5 * u, ey - 2.8 * u);
           ctx.stroke();
           break;
         }
         case "happy_mustache_laugh":
-        case "warm_smile": {
-          // Expressive joyful upward arc (^ ^)
+        case "warm_smile":
+        case "eyes_closed_relief": {
+          // Expressive upward arc (^ ^) or peaceful closed serene arc
           ctx.strokeStyle = INK;
-          ctx.lineWidth = lw * 1.1;
+          ctx.lineWidth = lw * (opts.expression === "eyes_closed_relief" ? 0.96 : 1.1);
           ctx.beginPath();
-          ctx.ellipse(ex, ey + 4 * u, 8.2 * u, 6.8 * u, 0, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.ellipse(ex, ey + 4 * u, 8.2 * u, 6.4 * u, 0, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.stroke();
+          break;
+        }
+        case "downcast_sad": {
+          // Gentle downward-looking closed eyelids (Mama unable to meet eyes)
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = lw * 0.95;
+          ctx.beginPath();
+          ctx.ellipse(ex, ey - 1 * u, 8.0 * u, 5.6 * u, 0, Math.PI * 0.14, Math.PI * 0.86);
+          ctx.stroke();
+          break;
+        }
+        case "mock_laugh": {
+          // Tight mocking (> <) squinting eyes
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = lw * 1.08;
+          ctx.beginPath();
+          ctx.moveTo(ex - side * 8.2 * u, ey - 5.2 * u);
+          ctx.lineTo(ex + side * 6.8 * u, ey);
+          ctx.lineTo(ex - side * 8.2 * u, ey + 5.2 * u);
           ctx.stroke();
           break;
         }
@@ -262,58 +299,76 @@ export function drawFace2D(
           ctx.fill();
           break;
         }
-        case "surprised_wide": {
-          // Big wide white sclera circles with bold outline and focused pupils
+        case "surprised_wide":
+        case "wide_shock": {
+          // Big wide white sclera circles with bold outline and pinpoint shock pupils
+          const eyeR = opts.expression === "wide_shock" ? 13.0 * u : 11.2 * u;
+          const pupilR = opts.expression === "wide_shock" ? 2.8 * u : 3.6 * u;
           ctx.fillStyle = WHITE;
           ctx.strokeStyle = INK;
-          ctx.lineWidth = 3.2 * u;
+          ctx.lineWidth = 3.4 * u;
           ctx.beginPath();
-          ctx.arc(ex, ey, 11.2 * u, 0, Math.PI * 2);
+          ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = INK;
           ctx.beginPath();
-          ctx.arc(lx, ly, 3.6 * u, 0, Math.PI * 2);
+          ctx.arc(lx, ly, pupilR, 0, Math.PI * 2);
           ctx.fill();
           break;
         }
       }
     }
 
-    // Eyebrows (tapered thick-to-thin strokes)
+    // Eyebrows (tapered thick-to-thin strokes; skip on pure deadpan dot_blank unless thickBrows)
+    if (opts.expression === "dot_blank" && !opts.thickBrows) {
+      continue;
+    }
+
     let innerOff = 0;
     let outerOff = -1;
-    if (opts.expression === "deadpan_half_lid") {
+    if (opts.expression === "deadpan_half_lid" || opts.expression === "dot_blank") {
       innerOff = side === 1 ? -1.5 : 0.5;
       outerOff = side === 1 ? -1.5 : 0.2;
-    } else if (opts.expression === "skeptical_smirk") {
-      innerOff = side === 1 ? -4.5 : 1.0;
+    } else if (opts.expression === "dot_frown") {
+      innerOff = 4.6;
+      outerOff = -2.2;
+    } else if (opts.expression === "skeptical_smirk" || opts.expression === "smug_grin") {
+      innerOff = side === 1 ? -4.8 : 1.2;
       outerOff = side === 1 ? -3.0 : -0.5;
-    } else if (opts.expression === "angry_furrow") {
-      innerOff = 6.2;
-      outerOff = -3.8;
-    } else if (opts.expression === "happy_mustache_laugh" || opts.expression === "warm_smile") {
+    } else if (opts.expression === "gossip_whisper") {
+      innerOff = -3.8;
+      outerOff = -1.2;
+    } else if (opts.expression === "angry_furrow" || opts.expression === "yell_teeth_bared") {
+      innerOff = opts.expression === "yell_teeth_bared" ? 7.8 : 6.2;
+      outerOff = -4.2;
+    } else if (
+      opts.expression === "happy_mustache_laugh" ||
+      opts.expression === "warm_smile" ||
+      opts.expression === "eyes_closed_relief" ||
+      opts.expression === "mock_laugh"
+    ) {
       innerOff = -3.2;
       outerOff = -1.6;
     } else if (opts.expression === "starry_excited_grin") {
       innerOff = -5.5;
       outerOff = -3.0;
-    } else if (opts.expression === "worried_grimace") {
-      innerOff = -4.2;
-      outerOff = 3.2;
-    } else if (opts.expression === "surprised_wide") {
-      innerOff = -7.0;
-      outerOff = -5.5;
+    } else if (opts.expression === "worried_grimace" || opts.expression === "downcast_sad") {
+      innerOff = -4.4;
+      outerOff = 3.8;
+    } else if (opts.expression === "surprised_wide" || opts.expression === "wide_shock") {
+      innerOff = -8.2;
+      outerOff = -6.2;
     }
 
     drawTaperedBrow(
       ctx,
-      ex - side * 8.6 * u,
+      ex - side * 8.8 * u,
       browBaseY + innerOff * u,
-      ex + side * 8.6 * u,
+      ex + side * 8.8 * u,
       browBaseY + outerOff * u,
-      4.9 * u,
-      2.6 * u
+      4.9 * u * browMul,
+      2.6 * u * browMul
     );
   }
 
@@ -323,7 +378,7 @@ export function drawFace2D(
   const mw = 4.0 * u;
 
   // Draw mouth first, then mustache over upper lip so laughing/speaking mouths pop out naturally under it!
-  if (opts.phoneme !== "rest") {
+  if (opts.phoneme !== "rest" && opts.expression !== "yell_teeth_bared") {
     if (opts.phoneme === "A") {
       drawOpenDMouth(ctx, mx, my - 2 * u, 13.5 * u, 10.5 * u, u, true);
     } else if (opts.phoneme === "E") {
@@ -353,21 +408,42 @@ export function drawFace2D(
     }
   } else {
     switch (opts.expression) {
+      case "dot_blank":
       case "deadpan_half_lid": {
         ctx.strokeStyle = INK;
         ctx.lineWidth = mw;
         ctx.beginPath();
         ctx.moveTo(mx - 7.5 * u, my + 0.5 * u);
-        ctx.lineTo(mx + 7.5 * u, my - 1.2 * u);
+        ctx.lineTo(mx + 7.5 * u, my - 0.6 * u);
         ctx.stroke();
         break;
       }
-      case "skeptical_smirk": {
+      case "dot_frown":
+      case "downcast_sad": {
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = mw * 0.95;
+        ctx.beginPath();
+        ctx.ellipse(mx, my + 5.8 * u, 8.5 * u, 4.2 * u, 0, Math.PI * 1.16, Math.PI * 1.84);
+        ctx.stroke();
+        break;
+      }
+      case "skeptical_smirk":
+      case "smug_grin": {
         ctx.strokeStyle = INK;
         ctx.lineWidth = mw;
         ctx.beginPath();
-        ctx.moveTo(mx - 8 * u, my + 1 * u);
-        ctx.quadraticCurveTo(mx + 2 * u, my + 2.5 * u, mx + 9.5 * u, my - 3.2 * u);
+        ctx.moveTo(mx - 9 * u, my + 1.5 * u);
+        ctx.quadraticCurveTo(mx + 2 * u, my + 3.0 * u, mx + 11.5 * u, my - 4.2 * u);
+        ctx.stroke();
+        break;
+      }
+      case "gossip_whisper": {
+        ctx.fillStyle = MOUTH_DARK;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3.2 * u;
+        ctx.beginPath();
+        ctx.ellipse(mx + (opts.facing >= 0 ? 4 : -4) * u, my + 1.2 * u, 5.8 * u, 6.6 * u, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
         break;
       }
@@ -379,7 +455,37 @@ export function drawFace2D(
         ctx.stroke();
         break;
       }
-      case "happy_mustache_laugh": {
+      case "yell_teeth_bared": {
+        // Dramatic shouting mouth with wide bared upper + lower teeth (Tatay yelling!)
+        ctx.fillStyle = MOUTH_DARK;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3.6 * u;
+        ctx.beginPath();
+        ctx.roundRect(mx - 17.5 * u, my - 8.5 * u, 35 * u, 19.5 * u, 7 * u);
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = WHITE;
+        ctx.fillRect(mx - 18 * u, my - 8.5 * u, 36 * u, 5.8 * u);
+        ctx.fillRect(mx - 18 * u, my + 5.6 * u, 36 * u, 5.6 * u);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.8 * u;
+        for (const k of [-10, -3.5, 3.5, 10]) {
+          ctx.beginPath();
+          ctx.moveTo(mx + k * u, my - 8.5 * u);
+          ctx.lineTo(mx + k * u, my - 2.6 * u);
+          ctx.moveTo(mx + k * u, my + 5.6 * u);
+          ctx.lineTo(mx + k * u, my + 11.2 * u);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.beginPath();
+        ctx.roundRect(mx - 17.5 * u, my - 8.5 * u, 35 * u, 19.5 * u, 7 * u);
+        ctx.stroke();
+        break;
+      }
+      case "happy_mustache_laugh":
+      case "mock_laugh": {
         drawOpenDMouth(ctx, mx, my - 0.5 * u, 16.5 * u, 12.2 * u, u, true);
         break;
       }
@@ -387,7 +493,8 @@ export function drawFace2D(
         drawOpenDMouth(ctx, mx, my - 2 * u, 17.5 * u, 12.5 * u, u, true);
         break;
       }
-      case "warm_smile": {
+      case "warm_smile":
+      case "eyes_closed_relief": {
         ctx.strokeStyle = INK;
         ctx.lineWidth = mw;
         ctx.beginPath();
@@ -426,12 +533,21 @@ export function drawFace2D(
         ctx.stroke();
         break;
       }
-      case "surprised_wide": {
+      case "surprised_wide":
+      case "wide_shock": {
         ctx.fillStyle = MOUTH_DARK;
         ctx.strokeStyle = INK;
         ctx.lineWidth = 3.4 * u;
         ctx.beginPath();
-        ctx.ellipse(mx, my + 2 * u, 8.5 * u, 11 * u, 0, 0, Math.PI * 2);
+        ctx.ellipse(
+          mx,
+          my + 2 * u,
+          (opts.expression === "wide_shock" ? 7.2 : 8.5) * u,
+          (opts.expression === "wide_shock" ? 9.6 : 11.0) * u,
+          0,
+          0,
+          Math.PI * 2
+        );
         ctx.fill();
         ctx.stroke();
         break;

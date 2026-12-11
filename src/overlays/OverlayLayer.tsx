@@ -45,9 +45,11 @@ export const PopCaptions: React.FC<{
   beats?: CaptionBeat[];
   enabled?: boolean;
   staticText?: string;
+  /** "pop" = 1–2 words per beat (high-energy short); "line" = line-by-line Tagalog storytelling captions. */
+  mode?: "pop" | "line";
   /** Vertical offset from bottom as % of frame height (default 17.5% = centered lower-third). */
   bottomPct?: number;
-}> = ({ words = [], beats, enabled = true, staticText, bottomPct = 17.5 }) => {
+}> = ({ words = [], beats, enabled = true, staticText, mode = "pop", bottomPct = 17.5 }) => {
   const f = useCurrentFrame();
   const { fps, width } = useVideoConfig();
   if (!enabled) return null;
@@ -57,7 +59,7 @@ export const PopCaptions: React.FC<{
   let popScale = 1.0;
 
   if (!text) {
-    const list = beats ?? groupCaptionBeats(words, 2, 15);
+    const list = beats ?? groupCaptionBeats(words, mode === "line" ? 5 : 2, mode === "line" ? 34 : 15);
     if (!list.length) return null;
     const t = f / fps;
     const active = list.find((b) => t >= b.s && t < b.e);
@@ -65,12 +67,12 @@ export const PopCaptions: React.FC<{
     text = active.text;
     accent = Boolean(active.accent);
     const ageF = (t - active.s) * fps;
-    popScale = ageF < 3 ? 1.1 - 0.1 * (ageF / 3) : 1.0;
+    popScale = ageF < 3 ? (mode === "line" ? 1.04 - 0.04 * (ageF / 3) : 1.1 - 0.1 * (ageF / 3)) : 1.0;
   }
 
   const k = width / 720;
-  const fontSize = Math.round(54 * k);
-  const strokePx = Math.round(13 * k);
+  const fontSize = Math.round((mode === "line" ? 42 : 54) * k);
+  const strokePx = Math.round((mode === "line" ? 10 : 13) * k);
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
@@ -78,8 +80,8 @@ export const PopCaptions: React.FC<{
         style={{
           position: "absolute",
           bottom: `${bottomPct}%`,
-          left: Math.round(28 * k),
-          right: Math.round(28 * k),
+          left: Math.round(32 * k),
+          right: Math.round(32 * k),
           textAlign: "center",
           transform: `scale(${popScale.toFixed(3)})`,
         }}
@@ -89,16 +91,109 @@ export const PopCaptions: React.FC<{
             fontFamily: "'Inter', 'Montserrat', 'Liberation Sans', 'DejaVu Sans', 'Arial Black', sans-serif",
             fontWeight: 900,
             fontSize,
-            lineHeight: 1.06,
+            lineHeight: 1.14,
             color: accent ? "#ffe678" : "#ffffff",
             WebkitTextStroke: `${strokePx}px #08080c`,
             paintOrder: "stroke fill",
-            letterSpacing: "-0.02em",
-            textShadow: `0 ${Math.round(5 * k)}px ${Math.round(12 * k)}px rgba(0,0,0,0.78)`,
+            letterSpacing: "-0.015em",
+            textShadow: `0 ${Math.round(5 * k)}px ${Math.round(12 * k)}px rgba(0,0,0,0.82)`,
           }}
         >
           {text}
         </span>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export interface TransitionOverlayProps {
+  /** Active shot transition type ("cut" | "jump_cut" | "shake_transition" | "wipe" | "zoom_transition" | "flash_cut"). */
+  transition?: string;
+  /** Frames elapsed since shot start. */
+  localFrame: number;
+  /** Duration of transition in frames. */
+  durationFrames?: number;
+}
+
+/** Crisp DOM-level transition layer supporting wipe (0.5s), flash_cut (0.1s), and zoom vignette flash. */
+export const TransitionOverlay: React.FC<TransitionOverlayProps> = ({
+  transition = "cut",
+  localFrame,
+  durationFrames = 6,
+}) => {
+  if (localFrame < 0 || localFrame >= durationFrames) return null;
+  const u = localFrame / Math.max(1, durationFrames);
+
+  if (transition === "flash_cut") {
+    const op = Math.max(0, 1 - u) * 0.92;
+    return <AbsoluteFill style={{ pointerEvents: "none", background: "#ffffff", opacity: op }} />;
+  }
+
+  if (transition === "wipe") {
+    // Smooth left-to-right dark cinematic soft-edge wipe reveal (matches 0.5s wipe into Shot #42)
+    const pct = Math.round(u * 120);
+    return (
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          background: `linear-gradient(90deg, rgba(10,12,18,0) ${Math.max(0, pct - 24)}%, rgba(10,12,18,0.92) ${pct}%, rgba(10,12,18,0.98) 100%)`,
+        }}
+      />
+    );
+  }
+
+  if (transition === "zoom_transition") {
+    const op = (1 - u) * 0.35;
+    return (
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          background: "radial-gradient(circle, rgba(147,197,253,0) 35%, rgba(15,23,42,0.85) 100%)",
+          opacity: op,
+        }}
+      />
+    );
+  }
+
+  return null;
+};
+
+/** Huge dramatic center-screen kinetic text flash (Shot #62 impact flash!). */
+export const ImpactTextFlash: React.FC<{ text: string; active: boolean; accentColor?: string }> = ({
+  text,
+  active,
+  accentColor = "#fde047",
+}) => {
+  const { width } = useVideoConfig();
+  if (!active || !text) return null;
+  const k = width / 720;
+
+  return (
+    <AbsoluteFill
+      style={{
+        pointerEvents: "none",
+        background: "rgba(7, 11, 22, 0.72)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: Math.round(36 * k),
+        textAlign: "center",
+      }}
+    >
+      <div
+        style={{
+          fontFamily: "'Inter', 'Montserrat', 'Arial Black', sans-serif",
+          fontWeight: 900,
+          fontSize: Math.round(68 * k),
+          lineHeight: 1.05,
+          color: accentColor,
+          WebkitTextStroke: `${Math.round(14 * k)}px #05070c`,
+          paintOrder: "stroke fill",
+          textShadow: `0 ${Math.round(8 * k)}px ${Math.round(28 * k)}px rgba(0,0,0,0.92)`,
+          textTransform: "uppercase",
+        }}
+      >
+        {text}
       </div>
     </AbsoluteFill>
   );

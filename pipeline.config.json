@@ -1,5 +1,5 @@
 {
-  "pipeline": "threejs_remotion_2d_in_3d_v2",
+  "pipeline": "threejs_remotion_pinoy_clip_v3",
   "renderer": {
     "engine": "threejs_remotion",
     "gl_linux": "swangle",
@@ -8,7 +8,7 @@
     "bokeh_dof": "thin_lens_two_pass_gather",
     "selective_bloom": {
       "enabled": true,
-      "luminance_threshold": 1.16,
+      "luminance_threshold": 1.18,
       "mipmap_blur": true
     }
   },
@@ -16,18 +16,22 @@
     "width": 720,
     "height": 1280,
     "aspect_ratio": "9:16",
-    "duration_s": 70.0,
-    "duration_range_s": [67.0, 73.0],
-    "spoken_words_range": [175, 205],
+    "duration_s": 126.0,
+    "duration_range_s": [60.0, 130.0],
+    "spoken_words_range": [175, 290],
     "fps": 30,
     "cfr": true,
-    "total_frames": 2100,
+    "total_frames": 3780,
     "codec": "libx264",
     "crf": 16,
     "pixel_format": "yuv420p"
   },
   "character_rig": {
     "canvas_resolution": [900, 1350],
+    "default_arm_mode": "armless_floating",
+    "supported_arm_modes": ["armless_floating", "stick_ik"],
+    "outline_boil_fps": 8,
+    "outline_boil_amp_px": 1.5,
     "head_aspect_w_to_h": 1.12,
     "outline_color": "#141418",
     "outline_radius_pct": 7.5,
@@ -35,32 +39,74 @@
     "torso_height_ratio": 1.15,
     "neck": false,
     "limb_color": "#18181C",
-    "hands": "small_round_black_ball",
+    "hands": "floating_props_or_small_round_black_ball",
     "feet": "short_angled_l_bend_35_45_deg",
     "casts_real_3d_shadows": true
   },
   "visual_split": {
     "character_outlines": true,
     "environment_outlines": false,
-    "world_materials": "threejs_pbr_roughness_normal_pmrem"
+    "world_materials": "clean_stylized_threejs_pbr_roughness_normal_pmrem",
+    "diegetic_3d_screens": [
+      "work_dashboard",
+      "mga_bayarin_bills_paid",
+      "phone_buffering",
+      "phone_chat_sms_typing"
+    ],
+    "filipino_sets": [
+      "sala",
+      "window",
+      "kitchen",
+      "desk",
+      "stairs_router",
+      "street"
+    ],
+    "color_temperature_arc": {
+      "warm_interior_pct": 83,
+      "neutral_realization_pct": 11,
+      "cool_night_phone_pct": 6
+    }
   },
   "camera_director": {
-    "cut_duration_s": [1.5, 3.5],
-    "shots_per_70s": [22, 32],
-    "dutch_angle_deg": [3, 8],
-    "forbid_consecutive_identical_angles": true,
+    "mode": "pinoy_drama",
+    "avg_shot_s": 1.91,
+    "shots_per_2min": [52, 72],
+    "allow_micro_flash_s": [0.1, 0.35],
+    "allow_climax_hold_s": [3.5, 5.5],
+    "allow_jump_cut_escalation": true,
+    "dutch_angle_deg": [2, 8],
+    "transitions": [
+      "cut",
+      "jump_cut",
+      "shake_transition",
+      "wipe",
+      "zoom_transition",
+      "flash_cut"
+    ],
     "canonical_angles": [
-      "low_dutch",
-      "foreground_ots",
+      "wide_establish",
+      "medium_action",
       "two_shot",
       "closeup_reaction",
-      "medium_action",
-      "wide_establish"
+      "push_in_escalation",
+      "screen_insert",
+      "prop_insert",
+      "peek_window",
+      "high_angle",
+      "low_dutch",
+      "foreground_ots",
+      "micro_flash",
+      "long_hold"
     ]
   },
   "audio": {
     "tts_model": "eleven_v4",
-    "tts_speed_range": [1.12, 1.2],
+    "tts_speed_range": [1.10, 1.20],
+    "music_key": "F_major",
+    "music_bpm_half_double": [89.1, 178.2],
+    "music_ending": "ends_with_video",
+    "selective_cut_sfx": true,
+    "sfx_palette": ["pop", "ding", "click", "whoosh", "paid_stamp", "unplug_click", "router_led_die", "phone_buzz", "buffer_ping", "crunch", "whip_away"],
     "target_lufs": -14.0,
     "true_peak_dbtp": -1.2,
     "sample_rate": 48000,
@@ -68,13 +114,16 @@
   },
   "overlays": {
     "captions": {
+      "default_mode": "line",
+      "supported_modes": ["line", "pop"],
       "position": "lower_third",
-      "bottom_pct": 17.0,
-      "words_per_beat": [1, 2],
+      "bottom_pct": 15.5,
       "font_weight": 900,
       "outline": true,
-      "shadow": true
+      "shadow": true,
+      "speaker_accent_hex": "#ffe678"
     },
+    "transitions": ["flash_cut", "wipe", "zoom_transition", "impact_text_flash"],
     "hud_modes": ["dashcam", "bodycam", "cctv"]
   }
 }

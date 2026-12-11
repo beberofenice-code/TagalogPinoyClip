@@ -127,12 +127,18 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
   const headTiltRad = deg2rad(state.headTiltDeg ?? 0);
 
   const isSitting = pose === "sitting_bent_knees";
+  const isLying = pose === "lying_sofa";
+  const isPeeking = pose === "window_peek";
+  const isJump = pose === "jump_shock";
   const walkBob = pose === "walk_stride" ? Math.abs(Math.sin(twoPi * phase)) * -14 : 0;
+  const jumpLift = isJump ? -74 : 0;
 
   const legDrop = M.UPPER_LEG + M.LOWER_LEG - 4; // Sleek natural standing height (~304) without exaggerated bow-knees
-  const torsoBottomY = isSitting
+  const torsoBottomY = isSitting || isLying
     ? M.SEAT_Y + breath * 0.5
-    : M.SOLE_Y - legDrop + walkBob + breath;
+    : isPeeking
+    ? M.SEAT_Y + 75 + breath * 0.4
+    : M.SOLE_Y - legDrop + walkBob + jumpLift + breath;
   const torsoTopY = torsoBottomY - M.TORSO_H;
   const torsoCenter: P2 = [M.CX, torsoTopY + M.TORSO_H * 0.5];
   const hipCenter: P2 = [M.CX, torsoBottomY - 22];
@@ -142,14 +148,42 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
   const rawChin: P2 = [M.CX, chinY];
   const rawHeadCenter: P2 = [M.CX, chinY - M.HEAD_RY];
 
-  const chinPivot = rotatePoint(rawChin, hipCenter, leanRad);
-  const headCenter = rotatePoint(rotatePoint(rawHeadCenter, hipCenter, leanRad), chinPivot, headTiltRad);
+  const effectiveLeanRad = isLying ? deg2rad(facing < 0 ? 48 : -48) + leanRad * 0.4 : leanRad;
+  const chinPivot = rotatePoint(rawChin, hipCenter, effectiveLeanRad);
+  const headCenter = rotatePoint(
+    rotatePoint(rawHeadCenter, hipCenter, effectiveLeanRad),
+    chinPivot,
+    isLying ? -effectiveLeanRad * 0.45 + headTiltRad : headTiltRad
+  );
 
   // ---------------- LEGS (2-bone IK) ----------------
   let leftLeg: LegChain;
   let rightLeg: LegChain;
 
-  if (isSitting) {
+  if (isLying) {
+    // Sprawled casually on the sofa (Kuya eating chicharon!)
+    const lDir = (facing !== 0 ? facing : 1) as -1 | 1;
+    const hipL: P2 = [M.CX + lDir * 18, torsoBottomY - 16];
+    const hipR: P2 = [M.CX + lDir * 36, torsoBottomY - 6];
+    const kneeL: P2 = [hipL[0] + lDir * 145, hipL[1] - 28];
+    const ankleL: P2 = [kneeL[0] + lDir * 128, kneeL[1] + 54];
+    const kneeR: P2 = [hipR[0] + lDir * 132, hipR[1] + 18];
+    const ankleR: P2 = [kneeR[0] + lDir * 136, kneeR[1] + 18];
+    leftLeg = {
+      hip: hipL,
+      knee: kneeL,
+      ankle: ankleL,
+      toe: computeFootToe(kneeL, ankleL, lDir, 38),
+      isFar: true,
+    };
+    rightLeg = {
+      hip: hipR,
+      knee: kneeR,
+      ankle: ankleR,
+      toe: computeFootToe(kneeR, ankleR, lDir, 38),
+      isFar: false,
+    };
+  } else if (isSitting) {
     // Crisp Z-folded knees perched cleanly over a 3D bed edge, chair, or bridge beam!
     const sitDir = (facing !== 0 ? facing : 1) as -1 | 1;
     const hipL: P2 = [M.CX - 22 * sitDir, torsoBottomY - 14];
@@ -174,6 +208,28 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
       ankle: ankleR,
       toe: computeFootToe(kneeR, ankleR, sitDir, 38),
       isFar: sitDir < 0,
+    };
+  } else if (isJump) {
+    // Startled upward jump (Kuya when the Wi-Fi dies!)
+    const hipL: P2 = [M.CX - 32, torsoBottomY - 12];
+    const hipR: P2 = [M.CX + 32, torsoBottomY - 12];
+    const kneeL: P2 = [M.CX - 86, torsoBottomY + 86];
+    const ankleL: P2 = [M.CX - 62, torsoBottomY + 204];
+    const kneeR: P2 = [M.CX + 92, torsoBottomY + 74];
+    const ankleR: P2 = [M.CX + 68, torsoBottomY + 190];
+    leftLeg = {
+      hip: hipL,
+      knee: kneeL,
+      ankle: ankleL,
+      toe: computeFootToe(kneeL, ankleL, -1, 42),
+      isFar: false,
+    };
+    rightLeg = {
+      hip: hipR,
+      knee: kneeR,
+      ankle: ankleR,
+      toe: computeFootToe(kneeR, ankleR, 1, 42),
+      isFar: false,
     };
   } else if (pose === "walk_stride") {
     const strideDir = (facing !== 0 ? facing : 1) as -1 | 1;
@@ -241,8 +297,8 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
   const shoulderY = torsoTopY + 54;
   const rawShL: P2 = [M.CX - shoulderOffsetX, shoulderY];
   const rawShR: P2 = [M.CX + shoulderOffsetX, shoulderY];
-  const shL = rotatePoint(rawShL, hipCenter, leanRad);
-  const shR = rotatePoint(rawShR, hipCenter, leanRad);
+  const shL = rotatePoint(rawShL, hipCenter, effectiveLeanRad);
+  const shR = rotatePoint(rawShR, hipCenter, effectiveLeanRad);
 
   const armL1 = M.UPPER_ARM;
   const armL2 = M.LOWER_ARM;
@@ -252,47 +308,51 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
 
   const held = state.heldProp ?? "none";
 
-  if (upperPose === "two_hand_hold_prop") {
-    // Sleek cozy two-hand grip: elbows drop naturally downward along the sides and forearms curve in to hold cup/prop!
-    const dir = facing !== 0 ? facing : 1;
+  if (upperPose === "two_hand_hold_prop" || upperPose === "hold_sign") {
+    // Sleek cozy two-hand grip (or front centered sign placement for FOLLOW FOR PART 2!)
+    const dir = upperPose === "hold_sign" ? 0 : facing !== 0 ? facing : 1;
     const propCenterX = M.CX + dir * (isSitting ? 46 : 32);
-    const propCenterY = torsoTopY + (isSitting ? 168 : 158) + breath * 0.6;
-    const propPt = rotatePoint([propCenterX, propCenterY], hipCenter, leanRad);
+    const propCenterY =
+      upperPose === "hold_sign"
+        ? torsoTopY + 148 + breath * 0.5
+        : torsoTopY + (isSitting ? 168 : 158) + breath * 0.6;
+    const propPt = rotatePoint([propCenterX, propCenterY], hipCenter, effectiveLeanRad);
 
-    const gripHalfW = held === "clipboard" ? 36 : held === "rod" ? 32 : 25;
+    const gripHalfW =
+      held === "part2_sign" ? 132 : held === "clipboard" ? 36 : held === "rod" ? 32 : 25;
     const leftGrip: P2 = [propPt[0] - gripHalfW, propPt[1] + 8];
     const rightGrip: P2 = [propPt[0] + gripHalfW, propPt[1] + 6];
 
     // Compact natural elbow drop (shoulder -> down-outward elbow -> inward wrist gripping prop)
-    const elbowL = rotatePoint([M.CX - shoulderOffsetX - 24, torsoTopY + 148], hipCenter, leanRad);
-    const elbowR = rotatePoint([M.CX + shoulderOffsetX + 26 + dir * 10, torsoTopY + 148], hipCenter, leanRad);
+    const elbowL = rotatePoint([M.CX - shoulderOffsetX - 24, torsoTopY + 148], hipCenter, effectiveLeanRad);
+    const elbowR = rotatePoint([M.CX + shoulderOffsetX + 26 + dir * 10, torsoTopY + 148], hipCenter, effectiveLeanRad);
 
     leftArm = { shoulder: shL, elbow: elbowL, wrist: leftGrip, inFront: true };
     rightArm = { shoulder: shR, elbow: elbowR, wrist: rightGrip, inFront: true };
     prop = {
       x: propPt[0],
       y: propPt[1],
-      angleRad: leanRad * 0.5,
+      angleRad: effectiveLeanRad * 0.35,
       leftGrip,
       rightGrip,
     };
   } else if (upperPose === "hand_on_hip") {
     // Primary arm: crisp classic sassy/authoritative elbow bent out, ball hand planted squarely on pill hip edge
-    const hipEdge = rotatePoint([M.CX + side * (M.TORSO_W * 0.48), torsoBottomY - 62], hipCenter, leanRad);
+    const hipEdge = rotatePoint([M.CX + side * (M.TORSO_W * 0.48), torsoBottomY - 62], hipCenter, effectiveLeanRad);
     const primarySh = side < 0 ? shL : shR;
     const primaryIK = solveTwoBoneIK(primarySh, hipEdge, armL1, armL2, side < 0 ? 1 : -1);
 
-    // Secondary arm: drops gracefully down from shoulder, forearm curves gently forward/up to hold prop (never pokes up!)
+    // Secondary arm: drops gracefully down from shoulder, forearm curves gently forward/up to hold prop
     const secSide = -side as -1 | 1;
     const secSh = secSide < 0 ? shL : shR;
     const secTarget =
       held !== "none"
-        ? rotatePoint([M.CX + secSide * 130, torsoTopY + 150], hipCenter, leanRad)
-        : rotatePoint([M.CX + secSide * 104, torsoBottomY + 4], hipCenter, leanRad);
+        ? rotatePoint([M.CX + secSide * 130, torsoTopY + 150], hipCenter, effectiveLeanRad)
+        : rotatePoint([M.CX + secSide * 104, torsoBottomY + 4], hipCenter, effectiveLeanRad);
     const secElbow =
       held !== "none"
-        ? rotatePoint([M.CX + secSide * (shoulderOffsetX + 24), torsoTopY + 146], hipCenter, leanRad)
-        : rotatePoint([M.CX + secSide * (shoulderOffsetX + 26), torsoTopY + 132], hipCenter, leanRad);
+        ? rotatePoint([M.CX + secSide * (shoulderOffsetX + 24), torsoTopY + 146], hipCenter, effectiveLeanRad)
+        : rotatePoint([M.CX + secSide * (shoulderOffsetX + 26), torsoTopY + 132], hipCenter, effectiveLeanRad);
 
     const primaryChain: ArmChain = {
       shoulder: primaryIK.root,
@@ -327,7 +387,7 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
   } else if (upperPose === "point_or_present") {
     // Primary arm extends out & slightly up with natural soft downward elbow bend presenting/pointing!
     const primarySh = side < 0 ? shL : shR;
-    const pointTarget = rotatePoint([M.CX + side * 212, torsoTopY + 76], hipCenter, leanRad);
+    const pointTarget = rotatePoint([M.CX + side * 212, torsoTopY + 76], hipCenter, effectiveLeanRad);
     const primaryIK = solveTwoBoneIK(primarySh, pointTarget, armL1, armL2, side < 0 ? -1 : 1);
 
     // Secondary arm rests naturally on hip OR holds prop cleanly downward
@@ -335,11 +395,11 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
     const secSh = secSide < 0 ? shL : shR;
     const secTarget =
       held !== "none"
-        ? rotatePoint([M.CX + secSide * 116, torsoTopY + 158], hipCenter, leanRad)
-        : rotatePoint([M.CX + secSide * (M.TORSO_W * 0.49), torsoBottomY - 62], hipCenter, leanRad);
+        ? rotatePoint([M.CX + secSide * 116, torsoTopY + 158], hipCenter, effectiveLeanRad)
+        : rotatePoint([M.CX + secSide * (M.TORSO_W * 0.49), torsoBottomY - 62], hipCenter, effectiveLeanRad);
     const secElbow =
       held !== "none"
-        ? rotatePoint([M.CX + secSide * (shoulderOffsetX + 24), torsoTopY + 144], hipCenter, leanRad)
+        ? rotatePoint([M.CX + secSide * (shoulderOffsetX + 24), torsoTopY + 144], hipCenter, effectiveLeanRad)
         : solveTwoBoneIK(secSh, secTarget, armL1, armL2, secSide < 0 ? 1 : -1).mid;
 
     const primaryChain: ArmChain = {
@@ -375,25 +435,84 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
   } else if (upperPose === "walk_stride") {
     const sw = Math.sin(twoPi * phase);
     const dir = facing !== 0 ? facing : 1;
-    const tgtL = rotatePoint([M.CX - 90 - sw * 58 * dir, torsoBottomY + 4 - Math.abs(sw) * 22], hipCenter, leanRad);
-    const tgtR = rotatePoint([M.CX + 90 + sw * 58 * dir, torsoBottomY + 4 - Math.abs(sw) * 22], hipCenter, leanRad);
+    const tgtL = rotatePoint([M.CX - 90 - sw * 58 * dir, torsoBottomY + 4 - Math.abs(sw) * 22], hipCenter, effectiveLeanRad);
+    const tgtR = rotatePoint([M.CX + 90 + sw * 58 * dir, torsoBottomY + 4 - Math.abs(sw) * 22], hipCenter, effectiveLeanRad);
     const ikL = solveTwoBoneIK(shL, tgtL, armL1, armL2, 1);
     const ikR = solveTwoBoneIK(shR, tgtR, armL1, armL2, -1);
     leftArm = { shoulder: ikL.root, elbow: ikL.mid, wrist: ikL.end, inFront: sw * dir < 0 };
     rightArm = { shoulder: ikR.root, elbow: ikR.mid, wrist: ikR.end, inFront: sw * dir >= 0 };
   } else {
-    // idle_relaxed (or sitting with hands resting gently on lap/bed)
+    // idle_relaxed / lying_sofa / window_peek / jump_shock
     const sway = Math.sin(twoPi * phase) * 6;
     const tgtL = isSitting
-      ? rotatePoint([M.CX - 72, torsoBottomY - 8], hipCenter, leanRad)
-      : rotatePoint([M.CX - 104 + sway, torsoBottomY + 4], hipCenter, leanRad);
+      ? rotatePoint([M.CX - 72, torsoBottomY - 8], hipCenter, effectiveLeanRad)
+      : rotatePoint([M.CX - 104 + sway, torsoBottomY + 4], hipCenter, effectiveLeanRad);
     const tgtR = isSitting
-      ? rotatePoint([M.CX + 72, torsoBottomY - 8], hipCenter, leanRad)
-      : rotatePoint([M.CX + 104 - sway, torsoBottomY + 4], hipCenter, leanRad);
+      ? rotatePoint([M.CX + 72, torsoBottomY - 8], hipCenter, effectiveLeanRad)
+      : rotatePoint([M.CX + 104 - sway, torsoBottomY + 4], hipCenter, effectiveLeanRad);
     const ikL = solveTwoBoneIK(shL, tgtL, armL1, armL2, 1);
     const ikR = solveTwoBoneIK(shR, tgtR, armL1, armL2, -1);
     leftArm = { shoulder: ikL.root, elbow: ikL.mid, wrist: ikL.end, inFront: isSitting };
     rightArm = { shoulder: ikR.root, elbow: ikR.mid, wrist: ikR.end, inFront: isSitting };
+  }
+
+  // Compute clean floating prop anchor when heldProp is specified without a grip pose
+  // (e.g. Tatay's floating TV remote, Mama's floating ladle, Kuya's chicharon bag, duffel bag, phone)
+  if (!prop && held !== "none") {
+    const dir = facing !== 0 ? facing : side;
+    const hover = Math.sin(twoPi * phase + (state.boilFrame ?? 0) * 0.08) * 6;
+    let px = M.CX + dir * 138;
+    let py = torsoTopY + 116 + hover;
+    let ang = dir * 0.08;
+
+    if (held === "tv_remote") {
+      px = M.CX + dir * 132;
+      py = torsoTopY + 118 + hover;
+      ang = dir * -0.16;
+    } else if (held === "chicharon_bag") {
+      px = isLying ? M.CX + dir * 88 : M.CX + dir * 130;
+      py = isLying ? torsoTopY + 95 + hover : torsoTopY + 130 + hover;
+      ang = dir * 0.14;
+    } else if (held === "wooden_ladle") {
+      px = M.CX + dir * 144;
+      py = torsoTopY + 106 + hover;
+      ang = dir * 0.22;
+    } else if (held === "smartphone" || held === "smartphone_buffering") {
+      px = M.CX + dir * 124;
+      py = torsoTopY + 84 + hover;
+      ang = dir * -0.12;
+    } else if (held === "duffel_bag") {
+      px = M.CX + dir * 142;
+      py = torsoBottomY + 18 + hover * 0.5;
+      ang = dir * 0.05;
+    } else if (held === "part2_sign") {
+      px = M.CX;
+      py = torsoTopY + 150 + hover * 0.4;
+      ang = 0;
+    } else if (held === "peso_bills") {
+      px = M.CX + dir * 136;
+      py = torsoTopY + 110 + hover;
+      ang = dir * -0.18;
+    }
+
+    if (state.floatingPropOffset) {
+      px += state.floatingPropOffset[0];
+      py += state.floatingPropOffset[1];
+    }
+
+    prop = {
+      x: px,
+      y: py,
+      angleRad: ang,
+      leftGrip: [px - 22, py],
+      rightGrip: [px + 22, py],
+    };
+  } else if (prop && state.floatingPropOffset) {
+    prop = {
+      ...prop,
+      x: prop.x + state.floatingPropOffset[0],
+      y: prop.y + state.floatingPropOffset[1],
+    };
   }
 
   return {
@@ -404,13 +523,13 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
     headCenter,
     chinPivot,
     headTiltRad,
-    torsoLeanRad: leanRad,
+    torsoLeanRad: effectiveLeanRad,
     leftArm,
     rightArm,
     leftLeg,
     rightLeg,
     prop,
-    anchorY: state.anchorMode === "seat" || isSitting ? M.SEAT_Y : M.SOLE_Y,
+    anchorY: state.anchorMode === "seat" || isSitting || isLying || isPeeking ? M.SEAT_Y : M.SOLE_Y,
   };
 }
 
@@ -422,12 +541,19 @@ export function springEase(t: number, stiffness = 14, damping = 5.5): number {
   return 1 - decay * (Math.cos(stiffness * t) + (damping / stiffness) * Math.sin(stiffness * t));
 }
 
-/** Map an English word & local 0..1 progress inside that word to crisp 2D lip-sync phoneme shapes. */
+/** Map an English or Tagalog/Taglish word & local 0..1 progress inside that word to crisp 2D lip-sync phoneme shapes. */
 export function phonemeFromWord(word: string, progress: number): Phoneme {
-  const clean = word.toLowerCase().replace(/[^a-z]/g, "");
+  const clean = word
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z]/g, "");
   if (!clean) return "rest";
   const idx = Math.min(clean.length - 1, Math.floor(progress * clean.length));
   const ch = clean[idx];
+  const pair = clean.slice(idx, idx + 2);
+  // Tagalog 'ng' nasal stays slightly open rather than slamming closed
+  if (pair === "ng") return "E";
   if ("bmpfv".includes(ch)) return "M";
   if ("ouwq".includes(ch)) return "O";
   if ("eiy".includes(ch)) return "E";

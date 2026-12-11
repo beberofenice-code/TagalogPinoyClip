@@ -432,10 +432,69 @@ export function createCanyonDirtPBR(repX = 6, repY = 6): PBRMapSet {
   };
 }
 
-/** Generate a realistic procedural PMREM environment map for glossy clearcoat cars, gold & chrome. */
+/** Clean glazed ceramic tile PBR texture (Filipino living room floors & kitchen backsplashes). */
+export function createCeramicTilePBR(
+  baseHex = "#d8c8b2",
+  groutHex = "#8a7b68",
+  repX = 4,
+  repY = 4,
+  gridCount = 4
+): PBRMapSet {
+  const S = 512;
+  const rand = mulberry32(7731);
+  const [ac, actx] = makeCanvas(S, S);
+  const [rc, rctx] = makeCanvas(S, S);
+  const hBuf = new Float32Array(S * S);
+
+  actx.fillStyle = groutHex;
+  actx.fillRect(0, 0, S, S);
+  rctx.fillStyle = "rgb(235,235,235)";
+  rctx.fillRect(0, 0, S, S);
+
+  const cell = S / gridCount;
+  const gap = Math.max(4, Math.round(cell * 0.04));
+
+  for (let r = 0; r < gridCount; r++) {
+    for (let c = 0; c < gridCount; c++) {
+      const col = new THREE.Color(baseHex);
+      col.offsetHSL(0, (rand() - 0.5) * 0.02, (rand() - 0.5) * 0.03);
+      actx.fillStyle = `#${col.getHexString()}`;
+      actx.fillRect(c * cell + gap, r * cell + gap, cell - gap * 2, cell - gap * 2);
+
+      const rv = Math.round(78 + rand() * 34);
+      rctx.fillStyle = `rgb(${rv},${rv},${rv})`;
+      rctx.fillRect(c * cell + gap, r * cell + gap, cell - gap * 2, cell - gap * 2);
+    }
+  }
+
+  for (let y = 0; y < S; y++) {
+    const gy = y % cell;
+    for (let x = 0; x < S; x++) {
+      const gx = x % cell;
+      const isGrout = gx < gap || gx >= cell - gap || gy < gap || gy >= cell - gap;
+      hBuf[y * S + x] = isGrout ? 0.14 : 0.68 + (rand() - 0.5) * 0.02;
+    }
+  }
+
+  return {
+    map: finalizeTex(ac, true, repX, repY),
+    roughnessMap: finalizeTex(rc, false, repX, repY),
+    normalMap: heightToNormalTexture(hBuf, S, S, 1.9, repX, repY),
+  };
+}
+
+export type ProceduralEnvPreset =
+  | "garage_night"
+  | "moody_blue_room"
+  | "dusk_gold"
+  | "filipino_warm_home"
+  | "desk_cool_screen"
+  | "barangay_night";
+
+/** Generate a realistic procedural PMREM environment map for glossy clearcoat cars, wood, glass & screens. */
 export function createProceduralEnvMap(
   renderer: THREE.WebGLRenderer,
-  preset: "garage_night" | "moody_blue_room" | "dusk_gold"
+  preset: ProceduralEnvPreset
 ): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
@@ -450,13 +509,11 @@ export function createProceduralEnvMap(
     g.addColorStop(1.0, "#0b0e14");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 256);
-    // Bright overhead hex-style strip reflections for sleek car clearcoat highlights!
     ctx.fillStyle = "#e8f8ff";
     for (let x = 36; x < 480; x += 64) {
       ctx.fillRect(x, 18, 36, 12);
       ctx.fillRect(x + 28, 44, 34, 10);
     }
-    // Warm amber work-light bounce on one side
     const wg = ctx.createRadialGradient(90, 125, 4, 90, 125, 65);
     wg.addColorStop(0, "rgba(255,180,90,0.95)");
     wg.addColorStop(1, "rgba(255,180,90,0)");
@@ -469,11 +526,46 @@ export function createProceduralEnvMap(
     g.addColorStop(1.0, "#0b1222");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 256);
-    // Warm golden window patch reflection
     const wg = ctx.createRadialGradient(130, 105, 8, 130, 105, 76);
     wg.addColorStop(0, "rgba(255,212,132,1.0)");
     wg.addColorStop(1, "rgba(255,190,100,0)");
     ctx.fillStyle = wg;
+    ctx.fillRect(0, 0, 512, 256);
+  } else if (preset === "filipino_warm_home") {
+    // Cozy warm orange-amber Filipino evening living room / kitchen bounce
+    g.addColorStop(0.0, "#5c3b24");
+    g.addColorStop(0.42, "#8f5c36");
+    g.addColorStop(0.58, "#4c3120");
+    g.addColorStop(1.0, "#24160e");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+    const bulb = ctx.createRadialGradient(256, 46, 8, 256, 46, 120);
+    bulb.addColorStop(0, "rgba(255,232,188,1.0)");
+    bulb.addColorStop(1, "rgba(255,180,100,0)");
+    ctx.fillStyle = bulb;
+    ctx.fillRect(0, 0, 512, 256);
+  } else if (preset === "desk_cool_screen") {
+    g.addColorStop(0.0, "#0c1424");
+    g.addColorStop(0.5, "#17263d");
+    g.addColorStop(1.0, "#090e18");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+    const mon = ctx.createRadialGradient(256, 122, 10, 256, 122, 95);
+    mon.addColorStop(0, "rgba(110,195,255,0.95)");
+    mon.addColorStop(1, "rgba(56,130,220,0)");
+    ctx.fillStyle = mon;
+    ctx.fillRect(0, 0, 512, 256);
+  } else if (preset === "barangay_night") {
+    g.addColorStop(0.0, "#0a1024");
+    g.addColorStop(0.45, "#192342");
+    g.addColorStop(0.58, "#141824");
+    g.addColorStop(1.0, "#0b0d14");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+    const lamp = ctx.createRadialGradient(148, 72, 6, 148, 72, 74);
+    lamp.addColorStop(0, "rgba(255,204,120,0.95)");
+    lamp.addColorStop(1, "rgba(255,170,80,0)");
+    ctx.fillStyle = lamp;
     ctx.fillRect(0, 0, 512, 256);
   } else {
     // dusk_gold
@@ -485,7 +577,6 @@ export function createProceduralEnvMap(
     g.addColorStop(1.0, "#1c131d");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 256);
-    // Intense sun hotspot for gleaming gold nuggets
     const sg = ctx.createRadialGradient(256, 122, 6, 256, 122, 72);
     sg.addColorStop(0, "rgba(255,244,195,1.0)");
     sg.addColorStop(1, "rgba(255,170,70,0)");

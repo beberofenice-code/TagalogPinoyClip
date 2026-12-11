@@ -64,8 +64,98 @@ function drawPillPath(ctx: CanvasRenderingContext2D, cx: number, topY: number, w
   ctx.roundRect(cx - w * 0.5, topY, w, h, r);
 }
 
+function boilHash(seed: number, idx: number): number {
+  let n = Math.imul((seed * 73856093) ^ (idx * 19349663), 0x27d4eb2d);
+  n = (n ^ (n >>> 15)) >>> 0;
+  return (n / 4294967296) * 2 - 1;
+}
+
+/** Draw an organic closed loop with subtle hand-drawn outline boil (when boilAmp > 0). */
+function traceWobblePoints(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, seed: number, boilAmp: number) {
+  const n = pts.length;
+  const wPts: Array<[number, number]> = pts.map(([x, y], i) => {
+    if (boilAmp <= 0.01) return [x, y];
+    const jx = boilHash(seed, i * 2) * boilAmp;
+    const jy = boilHash(seed, i * 2 + 1) * boilAmp;
+    return [x + jx, y + jy];
+  });
+  ctx.beginPath();
+  const last = wPts[n - 1];
+  const first = wPts[0];
+  ctx.moveTo((last[0] + first[0]) * 0.5, (last[1] + first[1]) * 0.5);
+  for (let i = 0; i < n; i++) {
+    const cur = wPts[i];
+    const nxt = wPts[(i + 1) % n];
+    ctx.quadraticCurveTo(cur[0], cur[1], (cur[0] + nxt[0]) * 0.5, (cur[1] + nxt[1]) * 0.5);
+  }
+  ctx.closePath();
+}
+
+function drawWobbleEllipseStroke(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  seed: number,
+  boilAmp: number
+) {
+  if (boilAmp <= 0.01) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    return;
+  }
+  const segs = 32;
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+  }
+  traceWobblePoints(ctx, pts, seed, boilAmp);
+  ctx.stroke();
+}
+
+function drawWobblePillStroke(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  topY: number,
+  w: number,
+  h: number,
+  seed: number,
+  boilAmp: number
+) {
+  if (boilAmp <= 0.01) {
+    drawPillPath(ctx, cx, topY, w, h);
+    ctx.stroke();
+    return;
+  }
+  const r = Math.min(w * 0.48, h * 0.48);
+  const pts: Array<[number, number]> = [];
+  const arcPts = 8;
+  // Top semicircle (PI -> 2PI)
+  for (let i = 0; i <= arcPts; i++) {
+    const a = Math.PI + (i / arcPts) * Math.PI;
+    pts.push([cx + Math.cos(a) * r, topY + r + Math.sin(a) * r]);
+  }
+  // Right edge mid
+  pts.push([cx + w * 0.5, topY + h * 0.5]);
+  // Bottom semicircle (0 -> PI)
+  for (let i = 0; i <= arcPts; i++) {
+    const a = (i / arcPts) * Math.PI;
+    pts.push([cx + Math.cos(a) * r, topY + h - r + Math.sin(a) * r]);
+  }
+  // Left edge mid
+  pts.push([cx - w * 0.5, topY + h * 0.5]);
+  traceWobblePoints(ctx, pts, seed + 17, boilAmp);
+  ctx.stroke();
+}
+
 /**
  * Render a complete high-DPI 2D character rig onto a 900x1350 canvas.
+ * Supports both:
+ *   - "armless_floating": Tagalog Pinoy Clip flat 2D cutouts with armless torsos, floating props, and subtle outline boil
+ *   - "stick_ik": 2-bone IK stick arms + small round black ball hands
  * Returns the canvas-space anchorY corresponding to world y = 0 (sole or seat edge).
  */
 export function renderCharacterCanvas(
@@ -79,21 +169,31 @@ export function renderCharacterCanvas(
   const lrad = (light.lightAngleDeg * Math.PI) / 180;
   const ldx = Math.cos(lrad);
   const ldy = Math.sin(lrad);
+  const isArmless = app.armMode === "armless_floating";
+  const boilFps = app.outlineBoilFps ?? 0;
+  const boilStep = boilFps > 0 ? Math.floor(((state.boilFrame ?? 0) * boilFps) / 30) : 0;
+  const boilAmp = boilFps > 0 ? (app.outlineBoilAmp ?? 1.55) : 0;
+  const idSeed = app.id.split("").reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7);
+  const boilSeed = idSeed + boilStep * 13;
 
   ctx.clearRect(0, 0, M.CANVAS_W, M.CANVAS_H);
 
-  // 1. LEGS (far leg first for clean overlap)
-  if (skel.leftLeg.isFar) {
-    drawLegChain(ctx, skel.leftLeg);
-    drawLegChain(ctx, skel.rightLeg);
-  } else {
-    drawLegChain(ctx, skel.rightLeg);
-    drawLegChain(ctx, skel.leftLeg);
+  // 1. LEGS (skip for window_peek where lower body is behind the window sill)
+  if (state.pose !== "window_peek") {
+    if (skel.leftLeg.isFar) {
+      drawLegChain(ctx, skel.leftLeg);
+      drawLegChain(ctx, skel.rightLeg);
+    } else {
+      drawLegChain(ctx, skel.rightLeg);
+      drawLegChain(ctx, skel.leftLeg);
+    }
   }
 
-  // 2. BACK ARMS (arms not reaching in front of torso)
-  if (!skel.leftArm.inFront) drawArmChain(ctx, skel.leftArm, facing > 0);
-  if (!skel.rightArm.inFront) drawArmChain(ctx, skel.rightArm, facing < 0);
+  // 2. BACK ARMS (only in stick_ik mode)
+  if (!isArmless) {
+    if (!skel.leftArm.inFront) drawArmChain(ctx, skel.leftArm, facing > 0);
+    if (!skel.rightArm.inFront) drawArmChain(ctx, skel.rightArm, facing < 0);
+  }
 
   // 3. TORSO (compact pill capsule, zero neck, rotated around hipCenter)
   ctx.save();
@@ -156,17 +256,16 @@ export function renderCharacterCanvas(
 
   ctx.restore();
 
-  // Thick uniform #141418 outline on pill torso
-  drawPillPath(ctx, tx, ty, tw, th);
+  // Thick uniform #141418 outline on pill torso (with optional subtle hand-drawn outline boil!)
   ctx.strokeStyle = M.OUTLINE_COLOR;
   ctx.lineWidth = M.OUTLINE_W;
   ctx.lineJoin = "round";
-  ctx.stroke();
+  drawWobblePillStroke(ctx, tx, ty, tw, th, boilSeed, boilAmp);
 
   ctx.restore();
 
   // 4. HEAD (1.12:1 wide white oval, zero neck, rotated around chinPivot)
-  const totalHeadAngle = skel.torsoLeanRad + skel.headTiltRad;
+  const totalHeadAngle = skel.torsoLeanRad * (state.pose === "lying_sofa" ? 0.55 : 1.0) + skel.headTiltRad;
   const hx = skel.headCenter[0];
   const hy = skel.headCenter[1];
   const rx = M.HEAD_RX;
@@ -189,8 +288,6 @@ export function renderCharacterCanvas(
   ctx.ellipse(hx, hy, rx, ry, 0, 0, Math.PI * 2);
   ctx.clip();
 
-  // Off-center radial crescent: center shifted toward light stays 100% pure flat white,
-  // far perimeter smoothly absorbs scene shadow tint!
   const litCx = hx + ldx * rx * 0.42;
   const litCy = hy + ldy * ry * 0.42;
   const headCrescent = ctx.createRadialGradient(litCx, litCy, rx * 0.58, litCx, litCy, rx * 1.52);
@@ -200,7 +297,6 @@ export function renderCharacterCanvas(
   ctx.fillStyle = headCrescent;
   ctx.fillRect(hx - rx - 10, hy - ry - 10, rx * 2 + 20, ry * 2 + 20);
 
-  // Subtle warm/colored directional light graze along the lit perimeter edge
   if (light.rimColor && (light.rimStrength ?? 0) > 0.01) {
     const rs = light.rimStrength ?? 0.5;
     const rimGrad = ctx.createLinearGradient(
@@ -218,12 +314,10 @@ export function renderCharacterCanvas(
 
   ctx.restore();
 
-  // Thick uniform #141418 head outline (~7.5% of head radius)
-  ctx.beginPath();
-  ctx.ellipse(hx, hy, rx, ry, 0, 0, Math.PI * 2);
+  // Thick uniform #141418 head outline (~7.5% of head radius, with optional subtle outline boil)
   ctx.strokeStyle = M.OUTLINE_COLOR;
   ctx.lineWidth = M.OUTLINE_W;
-  ctx.stroke();
+  drawWobbleEllipseStroke(ctx, hx, hy, rx, ry, boilSeed + 41, boilAmp);
 
   // 5. HAIR DOME (under hats if both set, otherwise standalone)
   const hair = app.hair ?? "none";
@@ -249,6 +343,7 @@ export function renderCharacterCanvas(
     hasBrimHat: hat !== "none",
     facialHair: app.facialHair ?? "none",
     facialHairColor: app.facialHairColor ?? "#3A261C",
+    thickBrows: Boolean(app.thickBrows),
   });
 
   // 8. EYEWEAR (forehead sunglasses perched on forehead/hair, or round spectacles)
@@ -259,13 +354,23 @@ export function renderCharacterCanvas(
 
   ctx.restore();
 
-  // 9. HELD PROP + FRONT ARMS (ball hands gripping prop cleanly!)
+  // 9. HELD / FLOATING PROP + FRONT ARMS (ball hands in stick_ik mode, clean floating prop in armless_floating mode!)
   if (skel.prop && state.heldProp && state.heldProp !== "none") {
-    // Draw prop right between arms and ball hands so hands wrap visibly over edges!
-    drawHeldProp2D(ctx, state.heldProp, skel.prop.x, skel.prop.y, skel.prop.angleRad);
+    ctx.save();
+    const pScale = state.floatingPropScale ?? 1.0;
+    if (Math.abs(pScale - 1.0) > 0.01) {
+      ctx.translate(skel.prop.x, skel.prop.y);
+      ctx.scale(pScale, pScale);
+      drawHeldProp2D(ctx, state.heldProp, 0, 0, skel.prop.angleRad);
+    } else {
+      drawHeldProp2D(ctx, state.heldProp, skel.prop.x, skel.prop.y, skel.prop.angleRad);
+    }
+    ctx.restore();
   }
-  if (skel.leftArm.inFront) drawArmChain(ctx, skel.leftArm, false);
-  if (skel.rightArm.inFront) drawArmChain(ctx, skel.rightArm, false);
+  if (!isArmless) {
+    if (skel.leftArm.inFront) drawArmChain(ctx, skel.leftArm, false);
+    if (skel.rightArm.inFront) drawArmChain(ctx, skel.rightArm, false);
+  }
 
   // 10. OPTIONAL GENTLE AMBIENT COHESION TINT (preserves crisp alpha & outlines)
   if (light.ambientTint && (light.ambientBlend ?? 0) > 0.005) {

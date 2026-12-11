@@ -43,7 +43,14 @@ function detectDefaultTimeline() {
 }
 
 const entry = getArg("--entry", "src/index.ts");
-const compId = getArg("--comp", mode === "verify-stills" ? "VerificationShowcase" : detectDefaultComp());
+const compId = getArg(
+  "--comp",
+  mode === "verify-stills"
+    ? "PinoyVerificationShowcase"
+    : mode === "verify-legacy"
+    ? "VerificationShowcase"
+    : detectDefaultComp()
+);
 const bundleDir = path.resolve(getArg("--bundle-dir", ".remotion-bundle"));
 const timelinePath = getArg("--timeline", detectDefaultTimeline());
 const slugDir = path.dirname(timelinePath);
@@ -98,6 +105,7 @@ async function run() {
       "Usage:\n" +
         "  node templates/scripts/render.mjs bundle [--rebundle]\n" +
         "  node templates/scripts/render.mjs verify-stills [--rebundle]\n" +
+        "  node templates/scripts/render.mjs verify-legacy [--rebundle]\n" +
         "  node templates/scripts/render.mjs stills --comp <Comp> --timeline out/<slug>/timeline.json --out out/<slug>/stills [--frames 10,200]\n" +
         "  node templates/scripts/render.mjs render-shots --comp <Comp> --timeline out/<slug>/timeline.json --audio audio/mix.wav --out out/<slug>/<slug>-720p.mp4"
     );
@@ -120,14 +128,24 @@ async function run() {
     timeoutInMilliseconds: 180000,
   });
 
-  if (mode === "verify-stills") {
+  if (mode === "verify-stills" || mode === "verify-legacy") {
     const outDir = path.resolve(getArg("--out", "test_renders"));
     fs.mkdirSync(outDir, { recursive: true });
-    const targets = [
-      { frame: 0, file: "v2_garage_two_shot.jpg" },
-      { frame: 1, file: "v2_sitting_coffee_room.jpg" },
-      { frame: 2, file: "v2_dusk_foreground_trio.jpg" },
-    ];
+    const targets =
+      mode === "verify-legacy"
+        ? [
+            { frame: 0, file: "v2_garage_two_shot.jpg" },
+            { frame: 1, file: "v2_sitting_coffee_room.jpg" },
+            { frame: 2, file: "v2_dusk_foreground_trio.jpg" },
+          ]
+        : [
+            { frame: 0, file: "pinoy_01_sala_family.jpg" },
+            { frame: 1, file: "pinoy_02_window_susan.jpg" },
+            { frame: 2, file: "pinoy_03_kitchen_mama.jpg" },
+            { frame: 3, file: "pinoy_04_desk_bayarin.jpg" },
+            { frame: 4, file: "pinoy_05_router_unplug.jpg" },
+            { frame: 5, file: "pinoy_06_street_part2.jpg" },
+          ];
     for (const item of targets) {
       const t0 = Date.now();
       const dest = path.join(outDir, item.file);
@@ -143,7 +161,7 @@ async function run() {
         chromiumOptions,
         timeoutInMilliseconds: 180000,
       });
-      console.log(`[verify-stills] f=${item.frame} -> ${dest} (${((Date.now() - t0) / 1000).toFixed(2)}s)`);
+      console.log(`[${mode}] f=${item.frame} -> ${dest} (${((Date.now() - t0) / 1000).toFixed(2)}s)`);
     }
     return;
   }

@@ -2,6 +2,8 @@
 
 export type P2 = [number, number];
 
+export type ArmMode = "armless_floating" | "stick_ik";
+
 export type OutfitKind =
   | "collared_shirt"
   | "sheriff_uniform"
@@ -9,7 +11,13 @@ export type OutfitKind =
   | "hospital_gown"
   | "patterned_robe"
   | "armor_tunic"
-  | "mechanic_jacket";
+  | "mechanic_jacket"
+  // Filipino everyday household wardrobe
+  | "long_sleeve_casual"
+  | "sando_tank"
+  | "casual_tshirt"
+  | "daster_blouse"
+  | "dress_apron";
 
 export type HatKind =
   | "none"
@@ -19,7 +27,17 @@ export type HatKind =
   | "wide_brim_hat"
   | "conical_hat";
 
-export type HairKind = "none" | "dome_short" | "swept_tuft" | "parted" | "bun";
+export type HairKind =
+  | "none"
+  | "dome_short"
+  | "swept_tuft"
+  | "parted"
+  | "bun"
+  // Filipino everyday hairstyles
+  | "bowl_cut"
+  | "short_crop_thick"
+  | "short_bob_grey"
+  | "short_bob_mama";
 
 export type EyewearKind = "none" | "forehead_sunglasses" | "round_glasses";
 
@@ -38,7 +56,17 @@ export type ExpressionName =
   | "worried_grimace"
   | "surprised_wide"
   | "skeptical_smirk"
-  | "warm_smile";
+  | "warm_smile"
+  // Tagalog drama expressive faces
+  | "dot_blank"
+  | "dot_frown"
+  | "smug_grin"
+  | "yell_teeth_bared"
+  | "downcast_sad"
+  | "eyes_closed_relief"
+  | "wide_shock"
+  | "gossip_whisper"
+  | "mock_laugh";
 
 export type Phoneme = "rest" | "A" | "E" | "O" | "M";
 
@@ -48,7 +76,12 @@ export type PoseName =
   | "two_hand_hold_prop"
   | "point_or_present"
   | "sitting_bent_knees"
-  | "walk_stride";
+  | "walk_stride"
+  // Tagalog household drama poses
+  | "lying_sofa"
+  | "window_peek"
+  | "jump_shock"
+  | "hold_sign";
 
 export type HeldPropKind =
   | "none"
@@ -57,7 +90,16 @@ export type HeldPropKind =
   | "rod"
   | "wrench"
   | "lantern_mini"
-  | "gold_nugget";
+  | "gold_nugget"
+  // Tagalog Pinoy Clip floating / held props
+  | "tv_remote"
+  | "chicharon_bag"
+  | "wooden_ladle"
+  | "smartphone"
+  | "smartphone_buffering"
+  | "duffel_bag"
+  | "peso_bills"
+  | "part2_sign";
 
 export interface LightShading2D {
   /** Canvas-space angle in degrees that key light comes FROM (0 = right, -90 = top, -140 = top-left, 180 = left). */
@@ -82,6 +124,19 @@ export interface LightShading2D {
 
 export interface CharacterAppearance {
   id: string;
+  /**
+   * Rig arm style:
+   * - "armless_floating": Tagalog Pinoy Clip signature flat 2D cutouts with armless silhouettes & floating props
+   * - "stick_ik": Classic 2-bone IK stick arms + small round black ball hands
+   * Defaults to "stick_ik" when omitted for backward compatibility with StarterShort.
+   */
+  armMode?: ArmMode;
+  /** Optional hand-drawn outline boil cadence in fps (e.g. 8 fps for subtle organic outline wobble). 0 = static crisp ink. */
+  outlineBoilFps?: number;
+  /** Outline wobble amplitude in 900x1350 design pixels (default 1.5 when outlineBoilFps > 0). */
+  outlineBoilAmp?: number;
+  /** Extra-thick dark eyebrows (e.g. Tatay). */
+  thickBrows?: boolean;
   outfit: OutfitKind;
   outfitColor: string;
   outfitSecondary?: string;
@@ -104,6 +159,12 @@ export interface CharacterFrameState {
   /** Optional upper-body pose override (e.g. pose="sitting_bent_knees" + upperPose="two_hand_hold_prop"). */
   upperPose?: PoseName;
   heldProp?: HeldPropKind;
+  /** Optional design-pixel offset for floating props in armless_floating mode. */
+  floatingPropOffset?: P2;
+  /** Optional scale multiplier for floating/held props (default 1.0). */
+  floatingPropScale?: number;
+  /** Optional frame index for deterministic hand-drawn outline boil & floating prop hover. */
+  boilFrame?: number;
   expression: ExpressionName;
   phoneme?: Phoneme;
   /** -1 = looking/facing screen left, 0 = front, +1 = looking/facing screen right. */

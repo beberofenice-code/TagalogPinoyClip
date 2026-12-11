@@ -11,8 +11,8 @@ const getArg = (flag, def) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : def;
 };
 
-const storyPath = path.resolve(getArg("--story", "src/scenes/starterStory.ts"));
-const outPath = path.resolve(getArg("--out", "out/starter/timeline.json"));
+const storyPath = path.resolve(getArg("--story", "src/scenes/pinoyClipStory.ts"));
+const outPath = path.resolve(getArg("--out", "out/pinoy_clip/timeline.json"));
 const src = fs.readFileSync(storyPath, "utf8");
 
 function extractNum(name, def) {
@@ -24,10 +24,10 @@ function extractNum(name, def) {
 }
 
 const fps = extractNum("FPS", 30);
-const durationS = extractNum("DURATION_S", 70);
-const totalFrames = extractNum("TOTAL_FRAMES", fps * durationS);
+const durationS = extractNum("DURATION_S", 126);
+const totalFrames = extractNum("TOTAL_FRAMES", Math.round(fps * durationS));
 
-// Parse STARTER_SHOTS or SHOTS array entries
+// Parse PINOY_SHOTS / STARTER_SHOTS / SHOTS array entries
 const shots = [];
 const shotBlockRe = /\{[^{}]*\bid\s*:\s*(\d+)[^{}]*\ba\s*:\s*(\d+)[^{}]*\bb\s*:\s*(\d+)[^{}]*\}/gs;
 for (const m of src.matchAll(shotBlockRe)) {
@@ -38,10 +38,14 @@ for (const m of src.matchAll(shotBlockRe)) {
   const scene = (raw.match(/\bscene\s*:\s*["']([^"']+)["']/) || [])[1] || "default";
   const angleType = (raw.match(/\bangleType\s*:\s*["']([^"']+)["']/) || [])[1] || "two_shot";
   const xfade = Number((raw.match(/\bxfade\s*:\s*(\d+)/) || [])[1] || 0);
+  const transition = (raw.match(/\btransition\s*:\s*["']([^"']+)["']/) || [])[1] || "cut";
+  const transitionFrames = Number((raw.match(/\btransitionFrames\s*:\s*(\d+)/) || [])[1] || 0);
+  const cutSfx = (raw.match(/\bcutSfx\s*:\s*["']([^"']+)["']/) || [])[1] || "";
   const label = (raw.match(/\blabel\s*:\s*["']([^"']+)["']/) || [])[1] || `shot_${id}`;
   const shakeM = raw.match(/\bshakeFrames\s*:\s*\[([^\]]*)\]/);
   const shakes = shakeM ? shakeM[1].split(",").map((x) => Number(x.trim())).filter(Number.isFinite) : [];
-  shots.push({ id, a, b, scene, angleType, xfade, label, shakeFrames: shakes });
+  if (transition === "shake_transition") shakes.push(a);
+  shots.push({ id, a, b, scene, angleType, xfade, transition, transitionFrames, cutSfx, label, shakeFrames: shakes });
 }
 shots.sort((x, y) => x.id - y.id);
 
@@ -84,11 +88,18 @@ const timeline = {
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify(timeline, null, 2) + "\n", "utf8");
 
+const plannedSpans = flashes.map((fl) => [fl.f, fl.f + fl.dur]);
+for (const s of shots) {
+  if ((s.transition === "flash_cut" || s.transition === "wipe" || s.transition === "zoom_transition") && s.transitionFrames > 0) {
+    plannedSpans.push([s.a, s.a + s.transitionFrames]);
+  }
+}
+
 const qaPath = path.join(path.dirname(outPath), "shots_qa.json");
 const qaMeta = {
   shots: shots.map((s) => ({ id: s.id, a: s.a, b: s.b })),
   xfade: shots.filter((s) => s.xfade > 0).map((s) => [s.a, s.a + s.xfade]),
-  planned: flashes.map((fl) => [fl.f, fl.f + fl.dur]),
+  planned: plannedSpans,
 };
 fs.writeFileSync(qaPath, JSON.stringify(qaMeta, null, 2) + "\n", "utf8");
 
