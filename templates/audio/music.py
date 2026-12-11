@@ -25,6 +25,8 @@ MUSIC_TARGET = {
 
 def build_sections(tl):
     dur = float(tl["duration_s"])
+    if tl.get("music_sections"):
+        return [(n, float(a), min(float(b), dur)) for n, a, b in tl["music_sections"]]
     if dur >= 90.0:
         # 6-section Pinoy Drama emotional score arc (matching 2:05 reference structure)
         return [
@@ -65,6 +67,16 @@ def render_music(tl):
         if rev > 0:
             place(wet, st_sig, t_s, gain * rev)
 
+    secs = build_sections(tl)
+
+    def sec_at(t):
+        for name, a, b in secs:
+            if a <= t < b:
+                return name
+        return ""
+
+    custom = bool(tl.get("music_sections"))
+
     # Detect router unplug silence beat (brief dramatic hush so plug pull & LED deaths pop!)
     unplug_t = ev.get("UNPLUG_CLICK", -1) / fps if "UNPLUG_CLICK" in ev else -10.0
 
@@ -84,8 +96,12 @@ def render_music(tl):
     while t_bar < dur - 0.25:
         notes, bass_m = chords[bar_idx % len(chords)]
         in_unplug_hush = unplug_t > 0 and (unplug_t - 0.4 <= t_bar <= unplug_t + 3.8)
-        in_cliffhanger = dur >= 90.0 and t_bar >= dur - 17.0
-        in_twist = dur >= 90.0 and (64.0 <= t_bar < 96.0)
+        if custom:
+            in_cliffhanger = sec_at(t_bar) == "cliffhanger"
+            in_twist = sec_at(t_bar) == "twist"
+        else:
+            in_cliffhanger = dur >= 90.0 and t_bar >= dur - 17.0
+            in_twist = dur >= 90.0 and (64.0 <= t_bar < 96.0)
 
         if not in_unplug_hush:
             seg_len = min(bar_len + 0.15, max(0.3, dur - t_bar - 0.05))

@@ -99,6 +99,7 @@ export type HeldPropKind =
   | "smartphone_buffering"
   | "duffel_bag"
   | "peso_bills"
+  | "motor_helmet"
   | "part2_sign";
 
 export interface LightShading2D {

@@ -63,7 +63,12 @@ function createCashBillTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export function buildFilipinoLivingRoomEnvironment(): FilipinoLivingRoomEnv {
+export interface FilipinoLivingRoomOptions {
+  /** Optional replacement for the framed wall art above the sofa (e.g. createDebutTarpTexture()). */
+  wallArtTexture?: THREE.CanvasTexture;
+}
+
+export function buildFilipinoLivingRoomEnvironment(opts: FilipinoLivingRoomOptions = {}): FilipinoLivingRoomEnv {
   const group = new THREE.Group();
   group.name = "env_filipino_living_room";
   const disposables: Array<{ dispose: () => void }> = [];
@@ -73,7 +78,7 @@ export function buildFilipinoLivingRoomEnvironment(): FilipinoLivingRoomEnv {
   const woodPBR = createWoodPlankPBR("#7e4e2d", "#452612", 2, 2);
   const sofaPBR = createFabricPBR("#8a392b", "#5c2218", 4, 3);
   const chairPBR = createFabricPBR("#6e3528", "#482018", 3, 3);
-  const certTex = createWallCertificateTexture("ENGINEER", "Kuya, B.S.");
+  const certTex = opts.wallArtTexture ?? createWallCertificateTexture("ENGINEER", "Kuya, B.S.");
   const clockTex = createWallClockTexture(8, 0);
   const duskTex = createDuskSkyTexture();
   const cashTex = createCashBillTexture();

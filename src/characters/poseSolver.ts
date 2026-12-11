@@ -489,6 +489,10 @@ export function solveCharacterSkeleton(state: CharacterFrameState): SolvedSkelet
       px = M.CX;
       py = torsoTopY + 150 + hover * 0.4;
       ang = 0;
+    } else if (held === "motor_helmet") {
+      px = M.CX + dir * 146;
+      py = torsoTopY + 132 + hover;
+      ang = dir * 0.1;
     } else if (held === "peso_bills") {
       px = M.CX + dir * 136;
       py = torsoTopY + 110 + hover;

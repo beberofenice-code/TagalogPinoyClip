@@ -105,6 +105,86 @@ export function createWallCertificateTexture(
   return tex;
 }
 
+/** Pink-gold debut tarpaulin ("PRINCESS @ 18 — Isang Gabing Prinsesa"), same 768x560 frame as the certificate. */
+export function createDebutTarpTexture(
+  title = "PRINCESS @ 18",
+  tagline = "“Isang Gabing Prinsesa”",
+  footer = "DEBUT · SABADO · 7 PM"
+): THREE.CanvasTexture {
+  const W = 768;
+  const H = 560;
+  const [c, ctx] = makeCanvas(W, H);
+
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#F9C6DA");
+  bg.addColorStop(0.55, "#E58BB4");
+  bg.addColorStop(1, "#B05A9A");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Sparkles & bokeh dots
+  for (let i = 0; i < 46; i++) {
+    const x = (i * 197.3) % W;
+    const y = (i * 131.7 + 40) % H;
+    const r = 3 + ((i * 7) % 9);
+    ctx.fillStyle = i % 3 === 0 ? "rgba(255, 236, 170, 0.75)" : "rgba(255, 255, 255, 0.35)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Gold frame
+  ctx.strokeStyle = "#E9C25A";
+  ctx.lineWidth = 12;
+  ctx.strokeRect(20, 20, W - 40, H - 40);
+
+  // Crown
+  ctx.fillStyle = "#F2C94C";
+  ctx.strokeStyle = "#9C6D14";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 70, 132);
+  ctx.lineTo(W / 2 - 78, 62);
+  ctx.lineTo(W / 2 - 34, 100);
+  ctx.lineTo(W / 2, 50);
+  ctx.lineTo(W / 2 + 34, 100);
+  ctx.lineTo(W / 2 + 78, 62);
+  ctx.lineTo(W / 2 + 70, 132);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.font = "900 92px 'Inter', 'Arial Black', sans-serif";
+  ctx.strokeStyle = "#6B1F4E";
+  ctx.lineWidth = 14;
+  ctx.strokeText(title, W / 2, 228);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText(title, W / 2, 228);
+
+  ctx.font = "italic 700 50px Georgia, 'Times New Roman', serif";
+  ctx.fillStyle = "#FFF4C2";
+  ctx.strokeStyle = "rgba(90, 20, 60, 0.6)";
+  ctx.lineWidth = 6;
+  ctx.strokeText(tagline, W / 2, 340);
+  ctx.fillText(tagline, W / 2, 340);
+
+  ctx.fillStyle = "#6B1F4E";
+  ctx.beginPath();
+  ctx.roundRect(W / 2 - 230, 420, 460, 64, 32);
+  ctx.fill();
+  ctx.fillStyle = "#FFE7F2";
+  ctx.font = "800 30px 'Inter', sans-serif";
+  ctx.fillText(footer, W / 2, 453);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 /** Crisp analog living-room wall clock texture (default 8:00 PM). */
 export function createWallClockTexture(hour = 8, minute = 0): THREE.CanvasTexture {
   const S = 512;
@@ -175,6 +255,8 @@ export interface BillItem {
   sublabel: string;
   amount: string;
   paid: boolean;
+  /** Optional amber warning pill instead of PAID/PENDING (e.g. "⚠ JOMAR PA RIN"). */
+  warn?: string;
 }
 
 export const DEFAULT_TAGALOG_BILLS: BillItem[] = [
@@ -198,6 +280,10 @@ export type ComputerScreenState =
       highlightRow: number;
       /** Optional custom bill rows. */
       bills?: BillItem[];
+      /** Optional header title (default "Mga Bayarin"). */
+      title?: string;
+      /** Optional header right-hand tag (default "3 TAON · AUTO-PAID"). */
+      tag?: string;
     };
 
 /** Live code-animated 3D desktop monitor texture (Work Dashboard & 'Mga Bayarin' PAID list). */
@@ -218,14 +304,14 @@ export class ComputerScreenSurface {
     const key =
       state.mode === "dashboard"
         ? `dash|${Math.round(state.timeSec * 15)}`
-        : `bills|${state.paidCount}|${state.highlightRow}|${state.bills?.length ?? 5}`;
+        : `bills|${state.paidCount}|${state.highlightRow}|${state.bills?.length ?? 5}|${state.title ?? ""}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
     if (state.mode === "dashboard") {
       this.drawDashboard(state.timeSec);
     } else {
-      this.drawBills(state.paidCount, state.highlightRow, state.bills ?? DEFAULT_TAGALOG_BILLS);
+      this.drawBills(state.paidCount, state.highlightRow, state.bills ?? DEFAULT_TAGALOG_BILLS, state.title, state.tag);
     }
     this.texture.needsUpdate = true;
   }
@@ -369,7 +455,13 @@ export class ComputerScreenSurface {
     });
   }
 
-  private drawBills(paidCount: number, highlightRow: number, bills: BillItem[]) {
+  private drawBills(
+    paidCount: number,
+    highlightRow: number,
+    bills: BillItem[],
+    title = "Mga Bayarin",
+    tag = "3 TAON · AUTO-PAID"
+  ) {
     const ctx = this.ctx;
     const W = this.canvas.width;
     const H = this.canvas.height;
@@ -388,12 +480,12 @@ export class ComputerScreenSurface {
     ctx.font = "900 42px 'Inter', 'Arial Black', sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText("Mga Bayarin", 40, 48);
+    ctx.fillText(title, 40, 48);
 
     ctx.fillStyle = "#93C5FD";
     ctx.font = "700 22px 'Inter', sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText("3 TAON · AUTO-PAID", W - 40, 48);
+    ctx.fillText(tag, W - 40, 48);
 
     // Bill rows with bright green PAID tags (compactly aligned so 9:16 vertical shots keep labels + PAID badges 100% in frame!)
     const rowH = 92;
@@ -402,13 +494,14 @@ export class ComputerScreenSurface {
       const y = startY + idx * (rowH + 10);
       const isHi = idx === highlightRow;
       const isPaid = item.paid && idx < paidCount;
+      const isWarn = !!item.warn && idx < paidCount;
 
-      ctx.fillStyle = isHi ? "#1D3A66" : "#13233D";
+      ctx.fillStyle = isWarn ? (isHi ? "#4A2A10" : "#2E1F14") : isHi ? "#1D3A66" : "#13233D";
       ctx.beginPath();
       ctx.roundRect(44, y, W - 88, rowH, 14);
       ctx.fill();
 
-      ctx.strokeStyle = isHi ? "#4ADE80" : "rgba(147, 197, 253, 0.22)";
+      ctx.strokeStyle = isWarn ? "#F59E0B" : isHi ? "#4ADE80" : "rgba(147, 197, 253, 0.22)";
       ctx.lineWidth = isHi ? 4 : 2;
       ctx.stroke();
 
@@ -426,10 +519,22 @@ export class ComputerScreenSurface {
       ctx.textAlign = "right";
       ctx.fillStyle = "#E2EFFF";
       ctx.font = "800 28px 'Inter', sans-serif";
-      ctx.fillText(item.amount, W - 224, y + 48);
+      ctx.fillText(item.amount, isWarn ? W - 262 : W - 224, y + 48);
 
-      // Vivid green PAID pill badge
-      if (isPaid) {
+      // Vivid green PAID pill badge (or amber warning pill)
+      if (isWarn) {
+        ctx.fillStyle = "#B45309";
+        ctx.beginPath();
+        ctx.roundRect(W - 242, y + 21, 180, 50, 12);
+        ctx.fill();
+        ctx.strokeStyle = "#FCD34D";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "900 21px 'Inter', 'Arial Black', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(item.warn!, W - 152, y + 48);
+      } else if (isPaid) {
         ctx.fillStyle = "#16A34A";
         ctx.beginPath();
         ctx.roundRect(W - 202, y + 21, 140, 50, 12);
@@ -480,6 +585,33 @@ export type PhoneScreenState =
       whipOut?: number;
       /** Optional dramatic close-up text highlight. */
       highlightMessage?: boolean;
+      /** Optional sender label above the bubble (group chats, e.g. "Bebeng"). */
+      senderLabel?: string;
+      /** Optional header status line (default "● Active now"). */
+      statusText?: string;
+      /** Optional reply placeholder (default "Mag-reply kay Mama..."). */
+      replyHint?: string;
+      /** Optional timestamp pill text. */
+      timeLabel?: string;
+      /** Optional avatar color. */
+      avatarColor?: string;
+    }
+  | {
+      /** Bright green e-wallet home (looks like a mobile game at a glance). */
+      mode: "wallet";
+      timeSec: number;
+      balance?: string;
+    }
+  | {
+      /** E-wallet Auto-Pay settings with a "Remove Auto-Pay" button. */
+      mode: "autopay";
+      /** Finger tap progress 0..1 (0.5 = press), >= 1 shows removed confirmation. */
+      tap: number;
+    }
+  | {
+      /** Bright red payment-declined alert. */
+      mode: "declined";
+      timeSec: number;
     };
 
 /** Live code-animated 3D Smartphone Screen texture (Buffering Spinner & Mama's Typing SMS Chat). */
@@ -500,14 +632,26 @@ export class PhoneScreenSurface {
     const key =
       state.mode === "buffering"
         ? `buf|${Math.round(state.spinPhase * 20)}|${state.statusText ?? ""}`
-        : `chat|${state.contactName}|${state.visibleMessage.length}|${state.showTypingDots ? Math.round(state.timeSec * 12) : 0}|${Math.round((state.whipOut ?? 0) * 30)}|${state.highlightMessage ? 1 : 0}`;
+        : state.mode === "chat"
+        ? `chat|${state.contactName}|${state.senderLabel ?? ""}|${state.visibleMessage}|${state.showTypingDots ? Math.round(state.timeSec * 12) : 0}|${Math.round((state.whipOut ?? 0) * 30)}|${state.highlightMessage ? 1 : 0}`
+        : state.mode === "wallet"
+        ? `wallet|${Math.round(state.timeSec * 15)}|${state.balance ?? ""}`
+        : state.mode === "autopay"
+        ? `autopay|${Math.round(state.tap * 40)}`
+        : `declined|${Math.round(state.timeSec * 15)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
     if (state.mode === "buffering") {
       this.drawBuffering(state.spinPhase, state.statusText ?? "Walang Internet Connection");
-    } else {
+    } else if (state.mode === "chat") {
       this.drawChat(state);
+    } else if (state.mode === "wallet") {
+      this.drawWallet(state.timeSec, state.balance ?? "₱1,240.00");
+    } else if (state.mode === "autopay") {
+      this.drawAutoPay(state.tap);
+    } else {
+      this.drawDeclined(state.timeSec);
     }
     this.texture.needsUpdate = true;
   }
@@ -577,7 +721,7 @@ export class PhoneScreenSurface {
     ctx.fillRect(0, 0, W, 148);
 
     // Avatar circle
-    ctx.fillStyle = "#A78BFA";
+    ctx.fillStyle = state.avatarColor ?? "#A78BFA";
     ctx.beginPath();
     ctx.arc(76, 86, 36, 0, Math.PI * 2);
     ctx.fill();
@@ -594,13 +738,13 @@ export class PhoneScreenSurface {
 
     ctx.fillStyle = "#4ADE80";
     ctx.font = "700 22px 'Inter', sans-serif";
-    ctx.fillText("● Active now", 130, 112);
+    ctx.fillText(state.statusText ?? "● Active now", 130, 112);
 
     // Timestamp pill
     ctx.fillStyle = "#64748B";
     ctx.font = "700 20px 'Inter', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("Ngayon · 8:16 PM", W / 2, 196);
+    ctx.fillText(state.timeLabel ?? "Ngayon · 8:16 PM", W / 2, 196);
 
     // Optional whip-away horizontal slide (Shot #65)
     const whipX = (state.whipOut ?? 0) * W * 1.25;
@@ -631,6 +775,15 @@ export class PhoneScreenSurface {
     if (cur) lines.push(cur);
 
     let nextY = 242;
+    if (state.senderLabel && lines.length > 0) {
+      ctx.fillStyle = "#FBBF24";
+      ctx.font = "800 26px 'Inter', sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(state.senderLabel, 40, nextY);
+      nextY += 38;
+      ctx.font = `800 ${fontSize}px 'Inter', 'Arial', sans-serif`;
+    }
     if (lines.length > 0) {
       const bh = lines.length * lineH + padY * 2;
       ctx.fillStyle = state.highlightMessage ? "#2563EB" : "#1E3A6E";
@@ -688,7 +841,263 @@ export class PhoneScreenSurface {
     ctx.font = "600 24px 'Inter', sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText("Mag-reply kay Mama...", 52, H - 56);
+    ctx.fillText(state.replyHint ?? "Mag-reply kay Mama...", 52, H - 56);
+  }
+
+  private statusBar(dark: boolean) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    ctx.fillStyle = dark ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.0)";
+    ctx.fillRect(0, 0, W, 56);
+    ctx.fillStyle = dark ? "#FFFFFF" : "#111827";
+    ctx.font = "800 24px 'Inter', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("8:21 PM", 26, 30);
+    ctx.textAlign = "right";
+    ctx.fillText("5G  ▮▮▮  84%", W - 26, 30);
+  }
+
+  private drawWallet(t: number, balance: string) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#0FA958");
+    bg.addColorStop(0.5, "#22C55E");
+    bg.addColorStop(1, "#0E7A43");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    this.statusBar(true);
+
+    // App title + coin
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 46px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("GCash", 32, 112);
+    const bob = Math.sin(t * 5.0) * 6;
+    ctx.fillStyle = "#FDE047";
+    ctx.strokeStyle = "#A16207";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(W - 70, 110 + bob, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#A16207";
+    ctx.font = "900 32px 'Inter', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("₱", W - 70, 112 + bob);
+
+    // Balance card
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.beginPath();
+    ctx.roundRect(28, 168, W - 56, 200, 26);
+    ctx.fill();
+    ctx.fillStyle = "#15803D";
+    ctx.font = "700 24px 'Inter', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("Kita ngayong araw", 56, 212);
+    ctx.fillStyle = "#052E16";
+    ctx.font = "900 64px 'Inter', 'Arial Black', sans-serif";
+    ctx.fillText(balance, 56, 278);
+    ctx.fillStyle = "#16A34A";
+    ctx.beginPath();
+    ctx.roundRect(56, 314, 300, 40, 20);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "800 22px 'Inter', sans-serif";
+    ctx.fillText("→ Padala kay Mama ✓", 72, 335);
+
+    // Game-like colorful tile grid
+    const tiles = [
+      ["#F59E0B", "Bills"],
+      ["#3B82F6", "Send"],
+      ["#EC4899", "Load"],
+      ["#8B5CF6", "Auto-Pay"],
+      ["#EF4444", "Hulog"],
+      ["#14B8A6", "Save"],
+      ["#F97316", "Rewards"],
+      ["#6366F1", "More"],
+    ];
+    tiles.forEach(([col, label], i) => {
+      const cx = 78 + (i % 4) * 119;
+      const cy = 470 + Math.floor(i / 4) * 150;
+      const pulse = 1 + Math.max(0, Math.sin(t * 4.0 - i * 0.7)) * 0.08;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.roundRect(-44, -44, 88, 88, 24);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 20px 'Inter', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, cx, cy + 66);
+    });
+
+    // Bottom banner
+    ctx.fillStyle = "#FDE047";
+    ctx.beginPath();
+    ctx.roundRect(28, H - 170, W - 56, 110, 24);
+    ctx.fill();
+    ctx.fillStyle = "#713F12";
+    ctx.font = "900 30px 'Inter', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("+₱1,240 ✦ LEVEL UP!", W / 2, H - 132);
+    ctx.font = "700 20px 'Inter', sans-serif";
+    ctx.fillText("12 biyahe ngayong araw", W / 2, H - 94);
+  }
+
+  private drawAutoPay(tap: number) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    ctx.fillStyle = "#F1F5F9";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#16A34A";
+    ctx.fillRect(0, 0, W, 170);
+    this.statusBar(true);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 44px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Auto-Pay", 32, 118);
+
+    const removed = tap >= 1;
+    // Linked biller card
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.roundRect(24, 200, W - 48, 330, 24);
+    ctx.fill();
+    ctx.strokeStyle = removed ? "#CBD5E1" : "#86EFAC";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = "#EC4899";
+    ctx.beginPath();
+    ctx.arc(84, 262, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 30px 'Inter', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("♪", 84, 264);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "900 30px 'Inter', sans-serif";
+    ctx.fillText("Lights & Sounds", 132, 250);
+    ctx.fillStyle = "#64748B";
+    ctx.font = "700 21px 'Inter', sans-serif";
+    ctx.fillText("Debut ni Princess · Booking", 132, 284);
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "800 26px 'Inter', sans-serif";
+    ctx.fillText("Hulog: ₱8,500.00", 52, 352);
+    ctx.fillStyle = "#64748B";
+    ctx.font = "700 22px 'Inter', sans-serif";
+    ctx.fillText("Bayad gamit ang account ni: JOMAR", 52, 392);
+    ctx.fillStyle = removed ? "#94A3B8" : "#16A34A";
+    ctx.font = "900 24px 'Inter', sans-serif";
+    ctx.fillText(removed ? "● NAKA-OFF" : "● ACTIVE · Next: Bukas", 52, 440);
+
+    // Big red Remove button with press state
+    const press = Math.max(0, 1 - Math.abs(tap - 0.5) * 4);
+    const by = 600;
+    ctx.save();
+    ctx.translate(W / 2, by + 50);
+    ctx.scale(1 - press * 0.06, 1 - press * 0.06);
+    ctx.fillStyle = removed ? "#94A3B8" : press > 0.2 ? "#B91C1C" : "#DC2626";
+    ctx.beginPath();
+    ctx.roundRect(-(W - 96) / 2, -50, W - 96, 100, 50);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 36px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(removed ? "Auto-Pay Removed ✓" : "Remove Auto-Pay", 0, 2);
+    ctx.restore();
+
+    // Finger tap ripple
+    if (tap > 0.25 && tap < 1) {
+      const rr = 30 + (tap - 0.25) * 140;
+      ctx.strokeStyle = `rgba(255,255,255,${Math.max(0, 0.9 - (tap - 0.25) * 1.2)})`;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(W / 2 + 40, by + 50, rr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (tap > 0 && tap < 1) {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+      ctx.beginPath();
+      ctx.arc(W / 2 + 40, by + 50 + (1 - Math.min(1, tap * 2)) * 120, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (removed) {
+      ctx.fillStyle = "#0F172A";
+      ctx.beginPath();
+      ctx.roundRect(40, H - 190, W - 80, 96, 22);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 24px 'Inter', sans-serif";
+      ctx.fillText("Hindi na sisingilin ang account mo.", W / 2, H - 142);
+    }
+  }
+
+  private drawDeclined(t: number) {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    ctx.fillStyle = "#FFF1F2";
+    ctx.fillRect(0, 0, W, H);
+    this.statusBar(false);
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "900 34px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Lights & Sounds Booking", W / 2, 130);
+    ctx.fillStyle = "#64748B";
+    ctx.font = "700 22px 'Inter', sans-serif";
+    ctx.fillText("Debut ni Princess · Sabado 7 PM", W / 2, 172);
+
+    const pulse = 1 + Math.max(0, Math.sin(t * 9)) * 0.07;
+    ctx.save();
+    ctx.translate(W / 2, 360);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = "#DC2626";
+    ctx.beginPath();
+    ctx.arc(0, 0, 112, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 22;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-46, -46);
+    ctx.lineTo(46, 46);
+    ctx.moveTo(46, -46);
+    ctx.lineTo(-46, 46);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#B91C1C";
+    ctx.font = "900 50px 'Inter', 'Arial Black', sans-serif";
+    ctx.fillText("PAYMENT", W / 2, 560);
+    ctx.fillText("DECLINED", W / 2, 618);
+    ctx.fillStyle = "#7F1D1D";
+    ctx.font = "700 24px 'Inter', sans-serif";
+    ctx.fillText("Tinanggal na ang Auto-Pay", W / 2, 690);
+    ctx.fillText("ng naka-link na account.", W / 2, 724);
+
+    ctx.fillStyle = "#DC2626";
+    ctx.beginPath();
+    ctx.roundRect(48, H - 170, W - 96, 92, 46);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 30px 'Inter', sans-serif";
+    ctx.fillText("Subukan Ulit", W / 2, H - 124);
   }
 
   dispose() {

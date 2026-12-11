@@ -1,0 +1,37 @@
+{
+  "episode": "binenta_motor",
+  "title": "Binenta ni Mama ang Motor Ko… Para sa Debut ng Pinsan Ko",
+  "model_id": "eleven_v4",
+  "voices": {
+    "jomar": { "voice_id": "BeHDt5BaqoX4jcnUGeDF", "name": "Gendesu - Story Narrator (young male, Filipino)", "speed": 1.08 },
+    "tita_weng": { "voice_id": "cvnP6nKXpiWGFASDWN3Y", "name": "Manang Inday - Energetic, sassy (middle-aged female, Filipino)", "speed": 1.1 },
+    "princess": { "voice_id": "0OteN0TNg6Kyaflk2DY8", "name": "Bea - Cute, Sweet (young female, Filipino)", "speed": 1.1 },
+    "aling_bebeng": { "voice_id": "HXiggO6rHDAxWaFMzhB7", "name": "Avelina Gonzales - Breathy and Rough (older female, Filipino)", "speed": 1.08 }
+  },
+  "lines": [
+    { "id": "J01", "speaker": "jomar", "text": "Pag-uwi ko galing biyahe, wala na 'yung motor ko sa garahe." },
+    { "id": "J02", "speaker": "jomar", "text": "Binenta pala ni Mama... para sa debut ng pinsan ko." },
+    { "id": "J03", "speaker": "jomar", "text": "Alas-otso ng gabi." },
+    { "id": "J04", "speaker": "jomar", "text": "Nakahiga si Princess sa sofa, tapat ng aircon." },
+    { "id": "J05", "speaker": "jomar", "text": "Sa dingding, nakasabit na ang tarp ng debut niya." },
+    { "id": "J06", "speaker": "jomar", "text": "Ako, nakatayo lang sa pinto. Hawak pa ang helmet." },
+    { "id": "W01", "speaker": "tita_weng", "text": "O, anak, pambili mo ng gown." },
+    { "id": "W02", "speaker": "tita_weng", "text": "Si Princess, minsan lang mag-disi-otso. Ikaw? Puro cellphone ka lang naman." },
+    { "id": "J07", "speaker": "jomar", "text": "Sinilip niya ang phone ko. Akala niya, naglalaro lang ako." },
+    { "id": "B01", "speaker": "aling_bebeng", "text": "Uy, si Jomar daw, nagwala dahil sa motor. Madamot pala 'yang batang 'yan." },
+    { "id": "J08", "speaker": "jomar", "text": "Ilang minuto lang, alam na ng buong barangay." },
+    { "id": "W03", "speaker": "tita_weng", "text": "Utang na loob mo 'yan sa pamilya! Wala kang ambag dito!" },
+    { "id": "J09", "speaker": "jomar", "text": "Si Mama, nasa kusina lang. Hindi makatingin sa akin." },
+    { "id": "J10", "speaker": "jomar", "text": "Ang hindi nila alam... sa cellphone na 'yon galing ang kuryente nila." },
+    { "id": "J11", "speaker": "jomar", "text": "Ang gamot ni Mama." },
+    { "id": "J12", "speaker": "jomar", "text": "Pati limang libong ambag sa debut." },
+    { "id": "J13", "speaker": "jomar", "text": "At hanggang ngayon, ako pa rin ang naghuhulog sa motor na wala na." },
+    { "id": "J14", "speaker": "jomar", "text": "Hindi ako nanumbat. Ayokong manumbat." },
+    { "id": "J15", "speaker": "jomar", "text": "Kaya ngumiti na lang ako. Nag-impake. Bumaba ng hagdan." },
+    { "id": "P01", "speaker": "princess", "text": "Bye, walang motor!" },
+    { "id": "W04", "speaker": "tita_weng", "text": "Ha?! Declined?! 'Yung Lights and Sounds!" },
+    { "id": "J16", "speaker": "jomar", "text": "Auto-pay ko pala 'yon. Tinanggal ko lang." },
+    { "id": "J17", "speaker": "jomar", "text": "Pagdating ko sa kanto, nag-text si Mama." },
+    { "id": "J18", "speaker": "jomar", "text": "...Anong titulo?" }
+  ]
+}

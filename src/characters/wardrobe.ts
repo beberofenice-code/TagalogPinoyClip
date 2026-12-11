@@ -1357,6 +1357,34 @@ export function drawHeldProp2D(
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("₱500", 0, 1);
+  } else if (prop === "motor_helmet") {
+    // Jomar's red full-face motorcycle helmet (still holding it — the motor is gone)
+    ctx.fillStyle = "#C8322B";
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 50, 46, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // White racing stripe
+    ctx.fillStyle = "#F8FAFC";
+    ctx.beginPath();
+    ctx.ellipse(-6, -10, 9, 40, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    // Dark smoked visor
+    ctx.fillStyle = "#1E2433";
+    ctx.beginPath();
+    ctx.roundRect(-8, -22, 56, 30, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(147, 197, 253, 0.55)";
+    ctx.beginPath();
+    ctx.roundRect(4, -17, 26, 7, 4);
+    ctx.fill();
+    // Chin guard
+    ctx.fillStyle = "#9E2620";
+    ctx.beginPath();
+    ctx.roundRect(-14, 18, 54, 20, 9);
+    ctx.fill();
+    ctx.stroke();
   } else if (prop === "part2_sign") {
     // Series retention cliffhanger cardboard sign: "FOLLOW FOR PART 2"
     ctx.fillStyle = "#F5E6C8";

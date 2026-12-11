@@ -11,6 +11,11 @@
     "timeline:pinoy": "node templates/scripts/export_timeline.mjs --story src/scenes/pinoyClipStory.ts --out out/pinoy_clip/timeline.json",
     "audio:pinoy": "python3 templates/audio/mix.py --timeline out/pinoy_clip/timeline.json --out audio/pinoy_mix.wav",
     "render:pinoy": "node templates/scripts/render.mjs render-shots --comp PinoyClipShort --timeline out/pinoy_clip/timeline.json --audio audio/pinoy_mix.wav --out out/pinoy_clip/pinoy-clip-720p.mp4",
+    "voice:binenta": "python3 templates/scripts/gen_voice_cast.py synth --cast episodes/binenta_motor/cast_lines.json --out-dir out/binenta_motor/voice && python3 templates/scripts/gen_voice_cast.py assemble --cast episodes/binenta_motor/cast_lines.json --layout episodes/binenta_motor/layout.json --out-dir out/binenta_motor/voice --duration 113.5 --ts-out src/scenes/episodes/binentaMotorVoice.ts",
+    "timeline:binenta": "node templates/scripts/export_timeline.mjs --story src/scenes/binentaMotorStory.ts --out out/binenta_motor/timeline.json",
+    "audio:binenta": "python3 templates/audio/mix.py --timeline out/binenta_motor/timeline.json --voice out/binenta_motor/voice/voice.wav --words out/binenta_motor/voice/words.json --out out/binenta_motor/audio/mix.wav",
+    "stills:binenta": "node templates/scripts/render.mjs stills --comp BinentaMotorShort --timeline out/binenta_motor/timeline.json --out out/binenta_motor/stills --rebundle",
+    "render:binenta": "node templates/scripts/render.mjs render-shots --comp BinentaMotorShort --timeline out/binenta_motor/timeline.json --audio out/binenta_motor/audio/mix.wav --out out/binenta_motor/binenta-motor-720p.mp4 --rebundle",
     "render:starter": "node templates/scripts/render.mjs render-shots --comp StarterShort --timeline out/starter/timeline.json"
   },
   "dependencies": {
