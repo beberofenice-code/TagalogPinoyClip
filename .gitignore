@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+.remotion-bundle/
+out/
+temp_frames/
+frames_tmp/
+render_tmp/
+.render_tmp/
+tmp_renders/
+*.tmp.png
+*.tmp.jpg
