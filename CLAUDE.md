@@ -20,6 +20,7 @@
 ## Pinoy Drama Camera Director (`src/scenes/cameraDirector.ts` & `TAGALOG_DRAMA_FORMULA.md`)
 - Target `~1.9 s` average cut cadence with continuous push-ins, intentional `0.1–0.3 s` `micro_flash` shock beats, `jump_cut` escalations, `3.7–5.0 s` screen/cliffhanger holds, and `shake_transition` / `wipe` / `zoom_transition` / `flash_cut`.
 - Use selective `cutSfx` (`pop`, `ding`, `click`, rare `whoosh`) rather than blanket every-cut whooshes.
+- **Topic Brainstorming (`templates/prompts/TOPIC_GENERATOR_PROMPT.md`):** Use the built-in viral Tagalog topic generator prompt to ideate fresh 9-act episodes mapped directly to the 6 PBR Filipino sets, floating props, and live 3D screens.
 
 ## Repo & Security Rules
 - Push **ONLY** to `beberofenice-code/TagalogPinoyClip` (verify `git remote -v`; never push or open PRs to upstream `mromidev/claude-animated-shorts`).
