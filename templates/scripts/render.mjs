@@ -81,7 +81,7 @@ function detectEnv() {
   const browserExecutable = candidates.find((p) => fs.existsSync(p)) || undefined;
   const gl = getArg("--gl", process.env.REMOTION_GL || (process.platform === "linux" ? "swangle" : "angle"));
   const concurrency = Number(
-    getArg("--concurrency", gl === "swangle" ? "2" : String(Math.max(1, Math.min(4, os.cpus().length >> 1))))
+    getArg("--concurrency", gl === "swangle" ? "1" : String(Math.max(1, Math.min(4, os.cpus().length >> 1))))
   );
   return { browserExecutable, gl, concurrency };
 }
