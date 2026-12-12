@@ -11,3 +11,7 @@ render_tmp/
 tmp_renders/
 *.tmp.png
 *.tmp.jpg
+
+# Large regenerable audio renders (mix + stems are rebuilt by npm run audio:*)
+audio/**/*.wav
+voice/**/voice_raw_tts.wav

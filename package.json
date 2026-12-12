@@ -11,6 +11,9 @@
     "timeline:pinoy": "node templates/scripts/export_timeline.mjs --story src/scenes/pinoyClipStory.ts --out out/pinoy_clip/timeline.json",
     "audio:pinoy": "python3 templates/audio/mix.py --timeline out/pinoy_clip/timeline.json --out audio/pinoy_mix.wav",
     "render:pinoy": "node templates/scripts/render.mjs render-shots --comp PinoyClipShort --timeline out/pinoy_clip/timeline.json --audio audio/pinoy_mix.wav --out out/pinoy_clip/pinoy-clip-720p.mp4",
+    "timeline:puto": "node templates/scripts/export_timeline.mjs --eval --story src/scenes/putoNiNanayStory.ts --out out/puto_ni_nanay/timeline.json",
+    "audio:puto": "python3 templates/audio/mix.py --timeline out/puto_ni_nanay/timeline.json --voice voice/puto_ni_nanay/voice.wav --words voice/puto_ni_nanay/words.json --out audio/puto_ni_nanay/mix.wav --cues audio/puto_ni_nanay/cues.md",
+    "render:puto": "node templates/scripts/render.mjs render-shots --comp PutoNiNanayShort --timeline out/puto_ni_nanay/timeline.json --audio audio/puto_ni_nanay/mix.wav --out out/puto_ni_nanay/puto-ni-nanay-720p.mp4",
     "render:starter": "node templates/scripts/render.mjs render-shots --comp StarterShort --timeline out/starter/timeline.json"
   },
   "dependencies": {

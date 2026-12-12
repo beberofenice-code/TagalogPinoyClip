@@ -104,6 +104,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "mix.wav"))
     ap.add_argument("--target-lufs", type=float, default=TARGET_LUFS)
     ap.add_argument("--ceil-dbtp", type=float, default=CEIL_DBTP)
+    ap.add_argument("--cues", default=os.path.join(HERE, "cues.md"), help="where to write the cue sheet")
     args = ap.parse_args()
 
     tl = json.load(open(args.timeline, encoding="utf-8"))
@@ -220,9 +221,10 @@ def main():
     lines.append(summary.strip())
     lines.append("```")
 
-    with open(os.path.join(HERE, "cues.md"), "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(os.path.abspath(args.cues)), exist_ok=True)
+    with open(args.cues, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    log("Wrote audio/cues.md")
+    log(f"Wrote {args.cues}")
 
 
 if __name__ == "__main__":

@@ -99,7 +99,12 @@ export type HeldPropKind =
   | "smartphone_buffering"
   | "duffel_bag"
   | "peso_bills"
-  | "part2_sign";
+  | "part2_sign"
+  // "Puto ni Nanay" story props
+  | "bilao_puto"
+  | "bilao_bundle"
+  | "recipe_notebook"
+  | "order_box";
 
 export interface LightShading2D {
   /** Canvas-space angle in degrees that key light comes FROM (0 = right, -90 = top, -140 = top-left, 180 = left). */

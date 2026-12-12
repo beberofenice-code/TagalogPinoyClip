@@ -1357,6 +1357,124 @@ export function drawHeldProp2D(
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("₱500", 0, 1);
+  } else if (prop === "bilao_puto" || prop === "bilao_bundle") {
+    // Woven bamboo bilao tray heaped with soft white puto (cheese-topped), seen at a 3/4 tilt
+    const rx = 74;
+    const ry = 30;
+    ctx.fillStyle = "#C8954F";
+    ctx.beginPath();
+    ctx.ellipse(0, 8, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Woven rim ring + cross-hatch weave
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 8, rx - 9, ry - 5, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = "#DDB06A";
+    ctx.fillRect(-rx, -ry, rx * 2, ry * 3);
+    ctx.strokeStyle = "rgba(122, 78, 32, 0.55)";
+    ctx.lineWidth = 2.2;
+    for (let k = -rx * 2; k < rx * 2; k += 11) {
+      ctx.beginPath();
+      ctx.moveTo(k, -ry);
+      ctx.lineTo(k + 40, ry * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(k + 40, -ry);
+      ctx.lineTo(k, ry * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = OW * 0.72;
+    if (prop === "bilao_puto") {
+      // Heaped puto cakes (back row first for painter's order)
+      const cakes: Array<[number, number]> = [
+        [-38, -2], [-12, -6], [14, -6], [40, -2],
+        [-26, 10], [0, 8], [26, 10],
+        [-12, 20], [14, 20],
+      ];
+      for (const [cx, cy] of cakes) {
+        ctx.fillStyle = "#FFFDF6";
+        ctx.lineWidth = OW * 0.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 6, 15, 8, 0, Math.PI, 0);
+        ctx.lineTo(cx + 15, cy + 2);
+        ctx.ellipse(cx, cy + 2, 15, 6, 0, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#FFD24A";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 8, 6, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Departure bundle: Nanay's recipe notebook + two ₱100 bills on the empty bilao
+      ctx.fillStyle = "#8E3B2E";
+      ctx.lineWidth = OW * 0.55;
+      ctx.beginPath();
+      ctx.roundRect(-34, -16, 58, 40, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#F3E6CC";
+      ctx.font = "900 11px 'Inter', 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("RESIPE", -5, 0);
+      ctx.fillText("NI NANAY", -5, 12);
+      ctx.fillStyle = "#7C5BB0";
+      ctx.beginPath();
+      ctx.roundRect(22, -4, 40, 22, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#EEE3FF";
+      ctx.font = "900 10px 'Inter', 'Arial Black', sans-serif";
+      ctx.fillText("₱100", 42, 8);
+    }
+  } else if (prop === "recipe_notebook") {
+    // Nanay's worn recipe notebook (kuwaderno)
+    ctx.fillStyle = "#8E3B2E";
+    ctx.beginPath();
+    ctx.roundRect(-40, -52, 80, 104, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#F3E6CC";
+    ctx.lineWidth = OW * 0.4;
+    ctx.beginPath();
+    ctx.roundRect(-28, -30, 56, 34, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#5B2219";
+    ctx.font = "900 12px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("RESIPE", 0, -20);
+    ctx.fillText("NI NANAY", 0, -6);
+  } else if (prop === "order_box") {
+    // Corrugated "Puto ni Nanay Pining" delivery order box
+    ctx.fillStyle = "#C99A62";
+    ctx.beginPath();
+    ctx.roundRect(-56, -40, 112, 80, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(90, 58, 26, 0.7)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-56, -22);
+    ctx.lineTo(56, -22);
+    ctx.stroke();
+    ctx.fillStyle = "#FFF6E4";
+    ctx.beginPath();
+    ctx.roundRect(-38, -12, 76, 40, 4);
+    ctx.fill();
+    ctx.fillStyle = "#B4362A";
+    ctx.font = "900 12px 'Inter', 'Arial Black', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PUTO NI", 0, 0);
+    ctx.fillText("NANAY", 0, 15);
   } else if (prop === "part2_sign") {
     // Series retention cliffhanger cardboard sign: "FOLLOW FOR PART 2"
     ctx.fillStyle = "#F5E6C8";

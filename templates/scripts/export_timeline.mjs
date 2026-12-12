@@ -4,6 +4,7 @@
 // Usage: node templates/scripts/export_timeline.mjs --story src/scenes/starterStory.ts --out out/starter/timeline.json
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -23,12 +24,40 @@ function extractNum(name, def) {
   return def;
 }
 
-const fps = extractNum("FPS", 30);
-const durationS = extractNum("DURATION_S", 126);
-const totalFrames = extractNum("TOTAL_FRAMES", Math.round(fps * durationS));
+let fps, durationS, totalFrames;
+let shots = [];
+let flashes = [];
+const events = {};
+let musicSections = null;
+
+if (args.includes("--eval")) {
+  // Evaluate the story module with esbuild (supports helper-generated shot lists, not just object literals).
+  const { build } = await import("esbuild");
+  const os = await import("node:os");
+  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "story-")), "story.mjs");
+  await build({ entryPoints: [storyPath], bundle: true, platform: "node", format: "esm", outfile: tmp, logLevel: "error" });
+  const mod = await import(pathToFileURL(tmp).href);
+  fps = mod.FPS ?? 30;
+  totalFrames = mod.TOTAL_FRAMES ?? Math.round(fps * (mod.DURATION_S ?? 126));
+  durationS = totalFrames / fps;
+  for (const sh of mod.SHOTS ?? []) {
+    const shakes = [...(sh.shakeFrames ?? [])];
+    if (sh.transition === "shake_transition") shakes.push(sh.a);
+    shots.push({
+      id: sh.id, a: sh.a, b: sh.b, scene: sh.scene, angleType: sh.angleType ?? "two_shot",
+      xfade: sh.xfade ?? 0, transition: sh.transition ?? "cut", transitionFrames: sh.transitionFrames ?? 0,
+      cutSfx: sh.cutSfx ?? "", label: sh.label ?? `shot_${sh.id}`, shakeFrames: shakes,
+    });
+  }
+  flashes = (mod.FLASH_FRAMES ?? []).map((f) => ({ f, dur: 4 }));
+  Object.assign(events, mod.SFX_EVENTS ?? {});
+  if (mod.MUSIC_SECTIONS) musicSections = mod.MUSIC_SECTIONS;
+} else {
+fps = extractNum("FPS", 30);
+durationS = extractNum("DURATION_S", 126);
+totalFrames = extractNum("TOTAL_FRAMES", Math.round(fps * durationS));
 
 // Parse PINOY_SHOTS / STARTER_SHOTS / SHOTS array entries
-const shots = [];
 const shotBlockRe = /\{[^{}]*\bid\s*:\s*(\d+)[^{}]*\ba\s*:\s*(\d+)[^{}]*\bb\s*:\s*(\d+)[^{}]*\}/gs;
 for (const m of src.matchAll(shotBlockRe)) {
   const raw = m[0];
@@ -47,11 +76,10 @@ for (const m of src.matchAll(shotBlockRe)) {
   if (transition === "shake_transition") shakes.push(a);
   shots.push({ id, a, b, scene, angleType, xfade, transition, transitionFrames, cutSfx, label, shakeFrames: shakes });
 }
-shots.sort((x, y) => x.id - y.id);
 
 // Parse FLASH_FRAMES
 const flashM = src.match(/export\s+const\s+FLASH_FRAMES\s*=\s*\[([^\]]*)\]/);
-const flashes = flashM
+flashes = flashM
   ? flashM[1]
       .split(",")
       .map((x) => Number(x.trim()))
@@ -60,13 +88,14 @@ const flashes = flashM
   : [];
 
 // Parse SFX_EVENTS map
-const events = {};
 const evBlock = src.match(/export\s+const\s+SFX_EVENTS[^=]*=\s*\{([\s\S]*?)\};/);
 if (evBlock) {
   for (const m of evBlock[1].matchAll(/([A-Z0-9_]+)\s*:\s*(\d+)/g)) {
     events[m[1]] = Number(m[2]);
   }
 }
+}
+shots.sort((x, y) => x.id - y.id);
 
 const kicks = [];
 for (const s of shots) {
@@ -83,6 +112,7 @@ const timeline = {
   events,
   flashes,
   kicks,
+  ...(musicSections ? { music_sections: musicSections } : {}),
 };
 
 fs.mkdirSync(path.dirname(outPath), { recursive: true });

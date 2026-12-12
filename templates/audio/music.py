@@ -25,6 +25,9 @@ MUSIC_TARGET = {
 
 def build_sections(tl):
     dur = float(tl["duration_s"])
+    if tl.get("music_sections"):
+        # Story-supplied score arc (e.g. Puto ni Nanay 7-section arc) from timeline.json["music_sections"]
+        return [(str(n), float(a), min(float(b), dur)) for n, a, b in tl["music_sections"]]
     if dur >= 90.0:
         # 6-section Pinoy Drama emotional score arc (matching 2:05 reference structure)
         return [
@@ -67,6 +70,14 @@ def render_music(tl):
 
     # Detect router unplug silence beat (brief dramatic hush so plug pull & LED deaths pop!)
     unplug_t = ev.get("UNPLUG_CLICK", -1) / fps if "UNPLUG_CLICK" in ev else -10.0
+    custom = bool(tl.get("music_sections"))
+    secs = build_sections(tl)
+
+    def sec_at(t):
+        for name, a, b in secs:
+            if a <= t < b:
+                return name
+        return secs[-1][0] if secs else "body"
 
     # F major Pinoy drama chord progression (F -> C/E -> Dm -> Bb) at 89.1 BPM quarter (178.2 BPM eighth)
     q_step = 60.0 / 89.1  # ~0.6734s
@@ -84,8 +95,12 @@ def render_music(tl):
     while t_bar < dur - 0.25:
         notes, bass_m = chords[bar_idx % len(chords)]
         in_unplug_hush = unplug_t > 0 and (unplug_t - 0.4 <= t_bar <= unplug_t + 3.8)
-        in_cliffhanger = dur >= 90.0 and t_bar >= dur - 17.0
-        in_twist = dur >= 90.0 and (64.0 <= t_bar < 96.0)
+        if custom:
+            in_cliffhanger = sec_at(t_bar) == "cliffhanger"
+            in_twist = sec_at(t_bar) in ("twist", "payoff", "hook")
+        else:
+            in_cliffhanger = dur >= 90.0 and t_bar >= dur - 17.0
+            in_twist = dur >= 90.0 and (64.0 <= t_bar < 96.0)
 
         if not in_unplug_hush:
             seg_len = min(bar_len + 0.15, max(0.3, dur - t_bar - 0.05))
@@ -103,7 +118,7 @@ def render_music(tl):
 
             m_note = melody[(bar_idx * 4 + beat) % len(melody)]
             # Soft reflective musicbox/vibes during emotional hook & twist; tighter pulse on conflict/cliffhanger
-            if bt < 5.2 or in_twist:
+            if (bt < 5.2 and not custom) or in_twist:
                 add(vibes(m2f(m_note + 12), 0.44, r, dur=0.95), bt, 0.26, 0.18 if beat % 2 else -0.18, 0.45)
             else:
                 add(pluck(m2f(m_note), 0.52, r, dur=0.42), bt, 0.36, -0.16 if beat % 2 == 0 else 0.16, 0.26)
