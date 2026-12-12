@@ -637,7 +637,7 @@ export class PhoneScreenSurface {
         : state.mode === "wallet"
         ? `wallet|${Math.round(state.timeSec * 15)}|${state.balance ?? ""}`
         : state.mode === "autopay"
-        ? `autopay|${Math.round(state.tap * 40)}`
+        ? `autopay|${state.tap >= 1 ? "removed" : Math.round(state.tap * 40)}`
         : `declined|${Math.round(state.timeSec * 15)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
@@ -1043,6 +1043,7 @@ export class PhoneScreenSurface {
       ctx.fill();
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "800 24px 'Inter', sans-serif";
+      ctx.textAlign = "center";
       ctx.fillText("Hindi na sisingilin ang account mo.", W / 2, H - 142);
     }
   }
